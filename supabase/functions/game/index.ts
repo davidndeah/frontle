@@ -42,6 +42,9 @@
 //   · {action:"claim_secret" | "recover_secret", …}
 //       Identidad del dispositivo (el secret de gasto). Ver identity.ts.
 //
+//   · {action:"video_code", player, secret, code} → {coins} | {error}
+//       Canje del código que sale en los videos de YouTube (migración 0037).
+//
 //   · {action:"rush_status" | "rush_start" | "rush_answer", …}
 //       Flag Rush: 10 banderas por ventana de 8 h (migración 0034). Ver rush.ts.
 //
@@ -96,6 +99,8 @@ const XP_ROUNDS_PER_DAY = 200; // rondas abiertas por jugador y día (anti-spam)
 // Rondas pagadas con monedas que también dan XP, por modo y día, una vez
 // agotado el tope gratis (0028). Pasado esto se juega pagando, sin XP.
 const XP_PAID_ROUNDS = 3;
+// Monedas por canjear el código de un video (mismo valor que coin_shape, 0037).
+const VIDEO_CODE_COINS = 5;
 const transferEvent = parseAbiItem("event Transfer(address indexed from, address indexed to, uint256 value)");
 
 const CORS = {
@@ -501,6 +506,20 @@ Deno.serve(async (req) => {
         if (xp > 0) return json({ ok: true, xp, remaining: Math.max(0, cfg.cap - seq), used: seq });
       }
       return json({ ok: true, xp: 0, remaining: 0 });
+    }
+
+    if (action === "video_code") {
+      // Código de un video de YouTube → 5 🪙. Todas las reglas (una vez por
+      // código, una por día, tope de fallos, sanciones) viven en la función
+      // SQL claim_video_code de la migración 0037; aquí solo se traduce.
+      const { data: status, error: vErr } = await supabase.rpc("claim_video_code", {
+        p_player: String(body.player ?? "").toLowerCase(),
+        p_secret: String(body.secret ?? ""),
+        p_code: String(body.code ?? "").slice(0, 40),
+      });
+      if (vErr) throw vErr;
+      if (status === "ok") return json({ ok: true, coins: VIDEO_CODE_COINS });
+      return json({ ok: false, error: String(status) }, status === "identity" ? 403 : 422);
     }
 
     const identity = await handleIdentity(action, body, await ipHashOf(req));

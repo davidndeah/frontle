@@ -221,6 +221,23 @@ type Dict = {
     colRank: string;
     colPoints: string;
   };
+  // Código de los videos de YouTube → monedas (migración 0037).
+  videoCode: {
+    title: string;
+    sub: (n: number) => string;
+    placeholder: string;
+    claim: string;
+    watch: string;
+    ok: (n: number) => string;
+    bad_code: string;
+    used_code: string;
+    already_today: string;
+    too_many: string;
+    blocked: string;
+    identity: string;
+    no_player: string;
+    network: string;
+  };
   // Tienda de monedas (v2 Fase 2): pistas y reintentos de los modos de la liga.
   coins: {
     shop: string;
@@ -810,6 +827,22 @@ const STRINGS: Record<Locale, Dict> = {
       colRank: "Puesto",
       colPoints: "Puntos",
     },
+    videoCode: {
+      title: "Código de video",
+      sub: (n) => `Busca el código en nuestros videos de YouTube y gana ${n} 🪙 gratis. Un código al día.`,
+      placeholder: "Ej. ANDES26",
+      claim: "Canjear",
+      watch: "Ver videos",
+      ok: (n) => `¡Listo! +${n} 🪙`,
+      bad_code: "Ese código no existe o ya venció.",
+      used_code: "Ya canjeaste este código.",
+      already_today: "Ya canjeaste un código hoy. Vuelve mañana.",
+      too_many: "Demasiados intentos hoy. Prueba mañana.",
+      blocked: "Esta cuenta no puede canjear códigos por ahora.",
+      identity: "No pudimos verificar este dispositivo. Inténtalo más tarde.",
+      no_player: "Juega una partida para poder canjear códigos.",
+      network: "Sin conexión. Inténtalo de nuevo.",
+    },
     coins: {
       shop: "Tienda de monedas",
       shopSub: "Pistas y nuevos intentos para la liga",
@@ -1382,6 +1415,22 @@ En Modos → Duelos escribe el código.`),
       split: "Split among the top 3: 50% · 30% · 10%.",
       colRank: "Rank",
       colPoints: "Points",
+    },
+    videoCode: {
+      title: "Video code",
+      sub: (n) => `Find the code in our YouTube videos and get ${n} 🪙 free. One code per day.`,
+      placeholder: "E.g. ANDES26",
+      claim: "Redeem",
+      watch: "Watch videos",
+      ok: (n) => `Done! +${n} 🪙`,
+      bad_code: "That code doesn't exist or has expired.",
+      used_code: "You already redeemed this code.",
+      already_today: "You already redeemed a code today. Come back tomorrow.",
+      too_many: "Too many tries today. Try again tomorrow.",
+      blocked: "This account can't redeem codes right now.",
+      identity: "We couldn't verify this device. Try again later.",
+      no_player: "Play a game first to redeem codes.",
+      network: "No connection. Try again.",
     },
     coins: {
       shop: "Coin shop",
@@ -1958,6 +2007,22 @@ Go to Modes → Duels and enter the code.`),
       colRank: "Posição",
       colPoints: "Pontos",
     },
+    videoCode: {
+      title: "Código do vídeo",
+      sub: (n) => `Encontre o código nos nossos vídeos do YouTube e ganhe ${n} 🪙 grátis. Um código por dia.`,
+      placeholder: "Ex. ANDES26",
+      claim: "Resgatar",
+      watch: "Ver vídeos",
+      ok: (n) => `Pronto! +${n} 🪙`,
+      bad_code: "Esse código não existe ou já expirou.",
+      used_code: "Você já resgatou este código.",
+      already_today: "Você já resgatou um código hoje. Volte amanhã.",
+      too_many: "Tentativas demais hoje. Tente amanhã.",
+      blocked: "Esta conta não pode resgatar códigos por enquanto.",
+      identity: "Não conseguimos verificar este dispositivo. Tente mais tarde.",
+      no_player: "Jogue uma partida para poder resgatar códigos.",
+      network: "Sem conexão. Tente de novo.",
+    },
     coins: {
       shop: "Loja de moedas",
       shopSub: "Dicas e novas tentativas para a liga",
@@ -2530,6 +2595,22 @@ Em Modos → Duelos digite o código.`),
       split: "Réparti entre les 3 premiers : 50 % · 30 % · 10 %.",
       colRank: "Rang",
       colPoints: "Points",
+    },
+    videoCode: {
+      title: "Code vidéo",
+      sub: (n) => `Trouve le code dans nos vidéos YouTube et gagne ${n} 🪙 gratuites. Un code par jour.`,
+      placeholder: "Ex. ANDES26",
+      claim: "Valider",
+      watch: "Voir les vidéos",
+      ok: (n) => `C'est fait ! +${n} 🪙`,
+      bad_code: "Ce code n'existe pas ou a expiré.",
+      used_code: "Tu as déjà utilisé ce code.",
+      already_today: "Tu as déjà utilisé un code aujourd'hui. Reviens demain.",
+      too_many: "Trop d'essais aujourd'hui. Réessaie demain.",
+      blocked: "Ce compte ne peut pas utiliser de codes pour l'instant.",
+      identity: "Impossible de vérifier cet appareil. Réessaie plus tard.",
+      no_player: "Joue une partie pour pouvoir utiliser des codes.",
+      network: "Pas de connexion. Réessaie.",
     },
     coins: {
       shop: "Boutique de pièces",

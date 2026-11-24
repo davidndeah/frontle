@@ -135,6 +135,7 @@ const BordyTutorial = dynamic(() => import("./components/BordyTutorial"), { ssr:
 const ChallengeIntro = dynamic(() => import("./components/ChallengeIntro"), { ssr: false });
 const CoinShop = dynamic(() => import("./components/CoinShop"), { ssr: false });
 const CoinShopCard = dynamic(() => import("./components/CoinShop").then((m) => m.CoinShopCard), { ssr: false });
+const VideoCodeCard = dynamic(() => import("./components/VideoCodeCard"), { ssr: false });
 
 // Reparto base del pot por nivel (los 3 con ganador), igual que _computeShares
 // del contrato. Si algún nivel queda vacío, su parte sube al inmediato superior
@@ -2319,6 +2320,8 @@ export default function Frontle() {
             </div>
             {/* Tienda de monedas: entrada desde el perfil */}
             <CoinShopCard tr={tr} balance={coinBalance} onOpen={() => setShopOpen(true)} />
+            {/* Código de los videos de YouTube → monedas gratis */}
+            <VideoCodeCard tr={tr} />
             {/* Racha v2: congelar / recuperar con monedas */}
             <StreakCard tr={tr} onStreak={setStreak} />
             <Achievements tr={tr} playerId={myId || undefined} />
