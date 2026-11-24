@@ -16,8 +16,8 @@ const SUPA_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 /** Monedas por canje (igual que coin_shape en 0037). */
 export const VIDEO_CODE_COINS = 5;
-/** Canal de YouTube donde salen los códigos. Sin variable, la tarjeta no enlaza. */
-export const YOUTUBE_URL = process.env.NEXT_PUBLIC_YOUTUBE_URL ?? "";
+/** Canal de YouTube donde salen los códigos. */
+export const YOUTUBE_URL = process.env.NEXT_PUBLIC_YOUTUBE_URL || "https://www.youtube.com/@FrontleEarth";
 
 export type VideoCodeResult =
   | "ok"
