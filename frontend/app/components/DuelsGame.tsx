@@ -106,7 +106,7 @@ function clearProgress(id: string) {
 }
 
 export default function DuelsGame({
-  locale, playerId, onExit, reactBordy, initialCode = null, onCodeConsumed, onAskName,
+  locale, playerId, onExit, reactBordy, initialCode = null, onCodeConsumed, onAskName, onSignIn,
 }: {
   locale: Locale;
   /** Wallet del jugador (page.tsx). Llega un momento después de montar. */
@@ -118,6 +118,8 @@ export default function DuelsGame({
   onCodeConsumed?: () => void;
   /** Abre el aviso de nombre (vive en page.tsx). */
   onAskName?: () => void;
+  /** Abre el sheet para entrar (wallet o correo). Sin cuenta no hay duelos. */
+  onSignIn?: () => void;
 }) {
   const tr = t(locale);
   const ready = /^0x[0-9a-f]{40}$/i.test(playerId);
@@ -202,6 +204,13 @@ export default function DuelsGame({
         <section className="panel p-5 text-center flex flex-col items-center gap-3">
           <span className="text-5xl">⚔️</span>
           <p className="text-sm text-neutral-200">{tr.duels.noWallet}</p>
+          {/* Sin botón, el jugador tenía que adivinar que "Entrar" está en el
+              encabezado. */}
+          {onSignIn && (
+            <button onClick={onSignIn} className="brutal-sm brutal-press rounded-xl bg-gold px-6 py-2.5 font-bold text-surface">
+              {tr.walletSheet.signIn}
+            </button>
+          )}
         </section>
       </div>
     );

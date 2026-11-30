@@ -18,7 +18,7 @@ import {
   nextRegionHint,
   type RegionPlayState,
 } from "../lib/regionGame";
-import { awardRegionWin, beginXpRound, buyXpRound, freeRoundsLeft, paidXpRoundsLeft, ROUND_XP } from "../lib/xp";
+import { awardRegionWin, beginXpRound, buyXpRound, freeRoundsLeft, hasLeagueIdentity, paidXpRoundsLeft, ROUND_XP } from "../lib/xp";
 import { COIN_COSTS, spendCoins } from "../lib/coins";
 import CoinShop from "./CoinShop";
 import CoinSpendNotice, { routeSpendFailure, type SpendIssue } from "./CoinSpendNotice";
@@ -510,9 +510,12 @@ function RegionWin({
       <button onClick={onPlayAgain} className="brutal-sm brutal-press mt-3 w-full rounded-xl bg-gold px-6 py-3 font-bold text-surface">
         <Ico name="retry" emoji="🔄" size={18} /> {freeLeft > 0 ? tr.practiceNextRound : paidLeft > 0 ? tr.replay.paidXp(COIN_COSTS.spend_attempt, ROUND_XP.region) : tr.replay.paid(COIN_COSTS.spend_attempt)}
       </button>
-      <p className="mt-1.5 text-[11px] text-neutral-400">
-        {freeLeft > 0 ? tr.replay.freeLeft(freeLeft) : paidLeft > 0 ? tr.replay.paidXpLeft(paidLeft) : tr.replay.paidNote}
-      </p>
+      {/* Sin cuenta no hay rondas con XP. */}
+      {hasLeagueIdentity() && (
+        <p className="mt-1.5 text-[11px] text-neutral-400">
+          {freeLeft > 0 ? tr.replay.freeLeft(freeLeft) : paidLeft > 0 ? tr.replay.paidXpLeft(paidLeft) : tr.replay.paidNote}
+        </p>
+      )}
       <button onClick={onExit} className="brutal-sm brutal-press mt-2 w-full rounded-xl bg-surface px-6 py-3 font-bold text-white">
         {tr.region.chooseOtherMode}
       </button>

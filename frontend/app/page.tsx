@@ -452,7 +452,19 @@ export default function Frontle() {
       return true;
     }
   }
+  // Sin cuenta el reto diario no se puede jugar (el servidor abre la partida
+  // con la identidad). Antes enterGame/startGame volvían en silencio y el
+  // jugador terminaba el tutorial de vuelta en Inicio sin saber por qué. Ahora
+  // se abre el sheet de cuenta con el motivo y la salida a Práctica. Dentro de
+  // MiniPay la cuenta llega sola: ahí no se pide nada.
+  const [walletReason, setWalletReason] = useState<null | "daily">(null);
+  function askAccount(): boolean {
+    if (myId) return false;
+    if (!inMiniPay) { setWalletReason("daily"); setWalletOpen(true); }
+    return true;
+  }
   async function enterGame() {
+    if (askAccount()) return;
     if (phoneBlocked) {
       setPhoneStill(false);
       return setPhoneModal(true);
@@ -466,6 +478,14 @@ export default function Frontle() {
   // Overlay pre-juego: el tutorial completo. Quien marcó "no volver a
   // mostrar" no lo ve: entra directo al reto.
   const [overlay, setOverlay] = useState<null | "full">(null);
+  // Desde dónde se abrió el tutorial completo. "daily": botón Jugar del reto
+  // (al terminar se entra al reto, como siempre). "learn": botón "Ver tutorial
+  // completo" de Modos o "Aprender" del menú de Bordy. Antes los dos acababan
+  // en enterGame() sin cambiar de pestaña: desde Modos el "¡A jugar!" dejaba
+  // al jugador en Modos y, con cuenta, arrancaba el reto diario a escondidas
+  // con el reloj corriendo (lo vio un beta tester al buscar Regiones).
+  const [overlayFrom, setOverlayFrom] = useState<"daily" | "learn">("daily");
+  const openTutorial = (from: "daily" | "learn") => { setOverlayFrom(from); setOverlay("full"); };
   // Entrada al reto (globo + banderas). Solo en partida recién abierta, nunca
   // al retomar una empezada.
   const [intro, setIntro] = useState(false);
@@ -494,7 +514,7 @@ export default function Frontle() {
     let hide = false;
     try { hide = localStorage.getItem("frontle-tutorial-hide") === "1"; } catch {}
     if (hide) void enterGame();
-    else setOverlay("full");
+    else openTutorial("daily");
   }
   async function openPregame() {
     // Reto de hoy ya resuelto (volvió del Home tras ganar): directo a la
@@ -1212,7 +1232,7 @@ export default function Frontle() {
   async function startGame() {
     // Gate de identidad: fuera de MiniPay no se juega sin wallet/correo. En
     // MiniPay `myId` se auto-setea al cargar, así que esto no añade fricción.
-    if (!myId) return;
+    if (askAccount()) return;
     // Partida ya resuelta hoy: volver a la pantalla de victoria SIN reiniciar
     // el reloj ni tocar la partida guardada — pisarla con solved:false aquí
     // dejaba el día como "en curso" con la cadena ya ganadora.
@@ -1703,6 +1723,7 @@ export default function Frontle() {
             initialCode={duelCode}
             onCodeConsumed={() => setDuelCode(null)}
             onAskName={() => { setNameDraft(""); setNameModal(true); }}
+            onSignIn={inMiniPay ? undefined : () => setWalletOpen(true)}
           />
         )}
 
@@ -1867,7 +1888,9 @@ export default function Frontle() {
                   incluso en el instante en que `myId` aún no se resolvió. */}
               {!myId && ((hasWallet && !inMiniPay) || privyActive) && (
                 <div className="mt-2 flex flex-col items-center gap-2">
-                  <p className="text-center text-[11px] text-white/80">{tr.connectBenefit}</p>
+                  {/* Antes decía "Para el ranking y las pistas", como si la cuenta fuera
+                      opcional; sin ella el reto no se puede jugar. */}
+                  <p className="text-center text-[11px] text-white/80">{tr.walletSheet.needDailyShort}</p>
                   <div className="flex items-center gap-2">
                     {hasWallet && !inMiniPay && (
                       <button
@@ -2425,7 +2448,17 @@ export default function Frontle() {
 
             <div className="est-stagger grid grid-cols-2 gap-2.5">
               <button
-                onClick={() => setModeOpen(modeOpen === "regions" ? null : "regions")}
+                onClick={() => {
+                  const open = modeOpen !== "regions";
+                  setModeOpen(open ? "regions" : null);
+                  // El panel se abre debajo de la rejilla, casi siempre fuera de
+                  // la pantalla: sin bajar hasta él parecía que la ficha no
+                  // hacía nada.
+                  if (open) setTimeout(() => {
+                    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                    document.getElementById("regions-panel")?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
+                  }, 60);
+                }}
                 aria-expanded={modeOpen === "regions"}
                 className="brutal brutal-press rounded-2xl bg-surface overflow-hidden flex flex-col text-left relative"
               >
@@ -2559,7 +2592,7 @@ export default function Frontle() {
                 de la rejilla, a ancho completo: el desplegable de país + el
                 mapa + el botón no caben en una ficha compacta. */}
             {modeOpen === "regions" && (
-              <div className="brutal rounded-2xl bg-surface p-4 flex flex-col gap-3">
+              <div id="regions-panel" className="brutal scroll-mt-20 scroll-mb-28 rounded-2xl bg-surface p-4 flex flex-col gap-3">
                 <p className="text-xs text-neutral-300">{tr.modes.regionsSub}</p>
                 {/* Desplegable de país */}
                 <div className="relative">
@@ -2617,7 +2650,7 @@ export default function Frontle() {
                 ))}
               </ol>
               <button
-                onClick={() => setOverlay("full")}
+                onClick={() => openTutorial("learn")}
                 className="brutal-sm brutal-press w-full rounded-xl bg-gold px-6 py-2.5 font-display font-black text-surface"
               >
                 <Ico name="sparkles" emoji="✨" size={18} /> {tr.fullTutorial}
@@ -2719,7 +2752,12 @@ export default function Frontle() {
             if (!completo) {
               try { localStorage.setItem(TUTORIAL_KEY, "1"); } catch {}
             }
-            if (!started) enterGame();
+            if (started) return;
+            // Desde Modos, "Saltar" solo cierra: no pidió jugar.
+            if (overlayFrom === "learn" && !completo) return;
+            // "¡A jugar!" lleva siempre al reto, en su pestaña.
+            setTab("jugar");
+            void enterGame();
           }}
         />
       )}
@@ -2752,7 +2790,9 @@ export default function Frontle() {
       {/* Wallet sheet */}
       {walletOpen && (
         <WalletSheet
-          onClose={() => setWalletOpen(false)}
+          onClose={() => { setWalletOpen(false); setWalletReason(null); }}
+          reason={walletReason}
+          onPractice={() => { setWalletOpen(false); setWalletReason(null); setTab("modos"); setPracticeOn(true); }}
           myId={myId}
           alias={alias}
           hasWallet={hasWallet}
@@ -2842,7 +2882,7 @@ export default function Frontle() {
           // Reproducir el tutorial del modo activo. El diario tiene su propio
           // modal; los demás muestran sus coachmarks vía la señal.
           onReplayTutorial={(m) => {
-            if (m === "daily") setOverlay("full");
+            if (m === "daily") openTutorial("daily");
             else setCoachSignal((n) => n + 1);
           }}
           // Elegir un modo para aprenderlo desde la pantalla de inicio: borra
@@ -2850,7 +2890,7 @@ export default function Frontle() {
           // muestra su recorrido solo (como si fuera la primera vez), sin
           // forzarlo desde fuera. El diario tiene su propio modal.
           onLearn={(m) => {
-            if (m === "daily") { setOverlay("full"); return; }
+            if (m === "daily") { openTutorial("learn"); return; }
             if (m === "flag" || m === "outline") clearModeCoachSeen(m);
             else if (m === "practice") clearModeCoachSeen("practice");
             else if (m === "region") clearModeCoachSeen("region");
@@ -3146,6 +3186,8 @@ function TabBar({
 // Sheet de wallet (identidad / conexión)
 function WalletSheet({
   onClose,
+  reason = null,
+  onPractice,
   myId,
   alias,
   hasWallet,
@@ -3157,6 +3199,9 @@ function WalletSheet({
   tr,
 }: {
   onClose: () => void;
+  /** Por qué se abrió: "daily" = intentó jugar el reto sin cuenta. */
+  reason?: null | "daily";
+  onPractice?: () => void;
   myId: string;
   alias: string;
   hasWallet: boolean;
@@ -3196,6 +3241,9 @@ function WalletSheet({
         </div>
       ) : (
         <div className="flex flex-col gap-2">
+          {reason === "daily" && (
+            <p className="mb-1 text-center text-sm text-neutral-200">{tr.walletSheet.needDaily}</p>
+          )}
           {/* Zero-click connect: dentro de MiniPay la wallet ya está
               conectada, así que enseñar "Conectar" está prohibido. */}
           {hasWallet && !inMiniPay && (
@@ -3206,7 +3254,13 @@ function WalletSheet({
           {emailLogin && (
             <EmailLoginButton onBeforeLogin={onClose} label={tr.emailLogin} className="brutal-sm brutal-press rounded-2xl bg-[#38bdf8] px-6 py-3 font-bold text-[#082f49]" />
           )}
-          <p className="text-center text-[11px] text-neutral-400">{tr.connectBenefit}</p>
+          {reason === "daily" && onPractice ? (
+            <button onClick={onPractice} className="brutal-sm brutal-press rounded-2xl bg-surface px-6 py-3 font-bold text-white">
+              {tr.walletSheet.practiceInstead}
+            </button>
+          ) : (
+            <p className="text-center text-[11px] text-neutral-400">{tr.connectBenefit}</p>
+          )}
         </div>
       )}
     </Sheet>

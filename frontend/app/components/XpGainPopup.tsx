@@ -14,7 +14,7 @@
 
 import { useState } from "react";
 import type { t } from "../lib/i18n";
-import { getWeeklyStanding, type WeeklyStanding } from "../lib/xp";
+import { getWeeklyStanding, hasLeagueIdentity, type WeeklyStanding } from "../lib/xp";
 import Sheet from "./Sheet";
 import GlobeLoader from "./GlobeLoader";
 
@@ -23,22 +23,25 @@ interface XpWin {
   xp: number;
   standing: WeeklyStanding | null;
   loading: boolean;
+  /** Sin cuenta: no hay XP que sumar ni liga, y no es que llegó al tope. */
+  guest: boolean;
 }
 
 // Encadena "otorgar XP → leer posición → abrir el aviso". Cada modo le pasa su
 // propia promesa de otorgamiento (awardRegionWin, awardQuizCorrect…).
 export function useXpWin() {
-  const [win, setWin] = useState<XpWin>({ open: false, xp: 0, standing: null, loading: false });
+  const [win, setWin] = useState<XpWin>({ open: false, xp: 0, standing: null, loading: false, guest: false });
 
   function celebrate(award: Promise<number>) {
-    setWin({ open: true, xp: 0, standing: null, loading: true });
+    const guest = !hasLeagueIdentity();
+    setWin({ open: true, xp: 0, standing: null, loading: true, guest });
     void award
       .then(async (xp) => {
         const standing = await getWeeklyStanding();
-        setWin({ open: true, xp, standing, loading: false });
+        setWin({ open: true, xp, standing, loading: false, guest });
       })
       // El XP nunca debe romper la victoria: si algo falla, se cierra y ya.
-      .catch(() => setWin({ open: false, xp: 0, standing: null, loading: false }));
+      .catch(() => setWin({ open: false, xp: 0, standing: null, loading: false, guest: false }));
   }
 
   const close = () => setWin((w) => ({ ...w, open: false }));
@@ -66,6 +69,11 @@ export default function XpGainPopup({
           <>
             {win.xp > 0 ? (
               <p className="font-display text-4xl font-black text-gold">{tr.xpWin.gained(win.xp)}</p>
+            ) : win.guest ? (
+              // Sin cuenta no hay XP: decirle "ya sumaste todo el XP de hoy" a
+              // quien nunca jugó era falso (lo vio un beta tester en su primera
+              // partida). Lo que le falta es la cuenta, y eso dice abajo.
+              null
             ) : (
               // Sin XP no es un fallo: el jugador agotó su cupo del día y las
               // rondas de más son entrenamiento, no liga. Hay que decirlo sin
@@ -81,7 +89,7 @@ export default function XpGainPopup({
                 <p className="mt-0.5 font-mono text-xs text-amber-200">{tr.xpWin.total(win.standing.xp)}</p>
               </div>
             ) : (
-              <p className="text-[11px] text-neutral-400">{tr.xpWin.needWallet}</p>
+              <p className={win.guest ? "max-w-xs text-sm text-neutral-200" : "text-[11px] text-neutral-400"}>{tr.xpWin.needWallet}</p>
             )}
           </>
         )}

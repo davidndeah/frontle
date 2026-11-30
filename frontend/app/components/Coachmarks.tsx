@@ -7,7 +7,7 @@
 //  Genérico: recibe pasos { target(id), text }.
 // ============================================================
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import Bordy from "./Bordy";
 
@@ -76,7 +76,17 @@ export default function Coachmarks({
 
   if (!rect) return null;
   const pad = 8;
-  const below = rect.bottom < (typeof window !== "undefined" ? window.innerHeight : 800) - 230;
+  // Dónde va la burbuja: debajo del objetivo si cabe, si no encima; y si el
+  // objetivo es tan alto que no cabe por ningún lado (en Regiones, el reto +
+  // el mapa), se apoya abajo de la pantalla, sobre el objetivo. Antes caía
+  // encima con `bottom` y, con el objetivo pegado arriba, se salía de la
+  // pantalla y el texto del paso no se veía.
+  const vh = typeof window !== "undefined" ? window.innerHeight : 800;
+  const NEED = 230;
+  const bubbleStyle: CSSProperties =
+    vh - rect.bottom >= NEED ? { top: rect.bottom + pad + 14 }
+    : rect.top - 70 >= NEED ? { bottom: vh - rect.top + pad + 14 }
+    : { bottom: "calc(16px + env(safe-area-inset-bottom, 0px))" };
 
   // Portal a <body>: el overlay es `position: fixed`, pero un ancestro con
   // `transform` (aquí `.tab-fade`, que retiene translateY(0) por su
@@ -101,7 +111,7 @@ export default function Coachmarks({
       {/* burbuja de Bordy */}
       <div
         className="absolute left-1/2 -translate-x-1/2 w-[92%] max-w-sm"
-        style={below ? { top: rect.bottom + pad + 14 } : { bottom: (typeof window !== "undefined" ? window.innerHeight : 800) - rect.top + pad + 14 }}
+        style={bubbleStyle}
       >
         <div className="flex items-center gap-2 pop-in">
           <Bordy mood="idle" className="w-12 h-14 flex-none" imgClassName="drop-shadow-xl" />

@@ -21,6 +21,7 @@ import { getCountry } from "../lib/countries";
 import { countryName, resolveLocalized, suggestLocalized, type Locale } from "../lib/i18n";
 import type { ReactNode } from "react";
 import { useTr } from "../lib/useTr";
+import { useEstetica } from "../lib/estetica";
 import { Ico, BackChip } from "./icons/Icon3D";
 import { formatTime } from "../lib/ranking";
 import WorldMap from "./WorldMap";
@@ -32,7 +33,7 @@ import Coachmarks from "./Coachmarks";
 import LevelSelect from "./LevelSelect";
 import { markModeCoachSeen, modeCoachSeen } from "../lib/onboarding";
 import { winMood, greenGuessMood } from "../lib/streakMood";
-import { awardPracticeSolve, beginXpRound, buyXpRound, freeRoundsLeft, paidXpRoundsLeft, ROUND_XP } from "../lib/xp";
+import { awardPracticeSolve, beginXpRound, buyXpRound, freeRoundsLeft, hasLeagueIdentity, paidXpRoundsLeft, ROUND_XP } from "../lib/xp";
 import { COIN_COSTS, spendCoins } from "../lib/coins";
 import CoinShop from "./CoinShop";
 import CoinSpendNotice, { routeSpendFailure, type SpendIssue } from "./CoinSpendNotice";
@@ -70,6 +71,7 @@ export default function PracticeGame({
   onDuel?: () => void;
 }) {
   const tr = useTr(locale);
+  const { nueva } = useEstetica();
   const [state, setState] = useState<PlayState | null>(null);
   const [input, setInput] = useState("");
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
@@ -372,12 +374,15 @@ ${SITE_HOST}`}
             <button onClick={() => void playAgain()} className="brutal-sm brutal-press rounded-xl bg-gold px-6 py-3 font-bold text-surface">
               <Ico name="retry" emoji="🔄" size={18} /> {freeLeft > 0 ? tr.practiceNextRound : paidLeft > 0 ? tr.replay.paidXp(COIN_COSTS.spend_attempt, ROUND_XP.practice) : tr.replay.paid(COIN_COSTS.spend_attempt)}
             </button>
-            <p className="text-[11px] text-neutral-400">
-              {freeLeft > 0 ? tr.replay.freeLeft(freeLeft) : paidLeft > 0 ? tr.replay.paidXpLeft(paidLeft) : tr.replay.paidNote}
-            </p>
+            {/* Sin cuenta no hay rondas con XP: "te quedan 3 con XP" era falso. */}
+            {hasLeagueIdentity() && (
+              <p className="text-[11px] text-neutral-400">
+                {freeLeft > 0 ? tr.replay.freeLeft(freeLeft) : paidLeft > 0 ? tr.replay.paidXpLeft(paidLeft) : tr.replay.paidNote}
+              </p>
+            )}
             {onDuel && (
               <button onClick={onDuel} className="brutal-sm brutal-press rounded-xl bg-[#38bdf8] px-6 py-3 font-bold text-[#082f49]">
-                ⚔️ {tr.duels.practiceCta}
+                {nueva ? null : "⚔️ "}{tr.duels.practiceCta}
               </button>
             )}
             <button onClick={onExit} className="brutal-sm brutal-press rounded-xl bg-surface px-6 py-3 font-bold text-white">
