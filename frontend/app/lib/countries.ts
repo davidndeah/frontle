@@ -225,6 +225,15 @@ const SEA_LINKS: [string, string][] = [
   // óptima entre África y la península arábiga se iba por Israel/Jordania
   // aunque el cruce directo es real y el mapa ya lo pinta.
   ["Egypt", "Saudi Arabia"],
+  // Cruces cortos que el mapa pinta casi pegados (comparación del mapa
+  // world-atlas 110m contra este grafo, 29-nov). Sin ellos la pantalla
+  // parecía conectar el origen con el destino y el juego no lo aceptaba: un
+  // beta tester jugó Noruega → Francia por Suecia, Dinamarca y Alemania y no
+  // contó, porque la única ruta óptima pasaba por Kaliningrado.
+  ["Sweden", "Denmark"], // Øresund: ~4 km, con puente y túnel
+  ["Djibouti", "Yemen"], // Bab el-Mandeb: ~27 km, como Gibraltar
+  ["Egypt", "Jordan"], // Golfo de Áqaba: Taba–Áqaba, ~10 km
+  ["Israel", "Saudi Arabia"], // Golfo de Áqaba: Eilat–costa saudí, ~15 km
 ];
 
 // Fronteras que existen porque el MAPA pinta el territorio como parte del país

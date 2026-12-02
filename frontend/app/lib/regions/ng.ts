@@ -9,7 +9,7 @@ const E: RegionEntity[] = [
   { name: "Abia", code: "abi", neighbors: ["Akwa Ibom", "Anambra", "Cross River", "Ebonyi", "Enugu", "Imo", "Rivers"] },
   { name: "Adamawa", code: "ada", neighbors: ["Borno", "Gombe", "Taraba"] },
   { name: "Akwa Ibom", code: "akw", neighbors: ["Abia", "Cross River", "Rivers"] },
-  { name: "Anambra", code: "ana", neighbors: ["Abia", "Delta", "Enugu", "Imo", "Kogi", "Rivers"] },
+  { name: "Anambra", code: "ana", neighbors: ["Abia", "Delta", "Edo", "Enugu", "Imo", "Kogi", "Rivers"] },
   { name: "Bauchi", code: "bau", neighbors: ["Gombe", "Jigawa", "Kaduna", "Kano", "Plateau", "Taraba", "Yobe"] },
   { name: "Bayelsa", code: "bay", neighbors: ["Delta", "Rivers"] },
   { name: "Benue", code: "ben", neighbors: ["Cross River", "Ebonyi", "Enugu", "Kogi", "Nassarawa", "Taraba"] },
@@ -17,7 +17,7 @@ const E: RegionEntity[] = [
   { name: "Cross River", code: "cro", neighbors: ["Abia", "Akwa Ibom", "Benue", "Ebonyi"] },
   { name: "Delta", code: "del", neighbors: ["Anambra", "Bayelsa", "Edo", "Ondo", "Rivers"] },
   { name: "Ebonyi", code: "ebo", neighbors: ["Abia", "Benue", "Cross River", "Enugu"] },
-  { name: "Edo", code: "edo", neighbors: ["Delta", "Kogi", "Ondo"] },
+  { name: "Edo", code: "edo", neighbors: ["Anambra", "Delta", "Kogi", "Ondo"] }, // Anambra: frontera sobre el río Níger (el mapa los pinta pegados)
   { name: "Ekiti", code: "eki", neighbors: ["Kogi", "Kwara", "Ondo", "Osun"] },
   { name: "Enugu", code: "enu", neighbors: ["Abia", "Anambra", "Benue", "Ebonyi", "Kogi"] },
   { name: "Federal Capital Territory", code: "fed", aliases: ["Abuja", "FCT"], neighbors: ["Kaduna", "Kogi", "Nassarawa", "Niger"] },

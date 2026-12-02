@@ -16,7 +16,7 @@ import { Ico, BackChip, Stars } from "./icons/Icon3D";
 import { quizCountryInfo, randomQuizCountry, resolveQuizCountry, suggestQuizCountries, quizHints, type QuizMode } from "../lib/quiz";
 import CountryOutline from "./CountryOutline";
 import { sfxGood, sfxInvalid, sfxWin } from "../lib/sfx";
-import { awardQuizCorrect, beginXpRound, buyXpRound, freeRoundsLeft, paidXpRoundsLeft, quizSource, ROUND_XP } from "../lib/xp";
+import { awardQuizCorrect, beginXpRound, buyXpRound, freeRoundsLeft, hasLeagueIdentity, paidXpRoundsLeft, quizSource, ROUND_XP } from "../lib/xp";
 import { COIN_COSTS, spendCoins } from "../lib/coins";
 import CoinShop from "./CoinShop";
 import CoinSpendNotice, { routeSpendFailure, type SpendIssue } from "./CoinSpendNotice";
@@ -323,9 +323,12 @@ ${SITE_HOST}`}
             <button onClick={() => void playAgain()} className="brutal-sm brutal-press rounded-xl bg-gold px-6 py-3 font-bold text-surface">
               <Ico name="retry" emoji="🔄" size={18} /> {freeLeft > 0 ? tr.practiceNextRound : paidLeft > 0 ? tr.replay.paidXp(COIN_COSTS.spend_attempt, ROUND_XP[quizSource(mode)]) : tr.replay.paid(COIN_COSTS.spend_attempt)}
             </button>
-            <p className="text-[11px] text-neutral-400">
-              {freeLeft > 0 ? tr.replay.freeLeft(freeLeft) : paidLeft > 0 ? tr.replay.paidXpLeft(paidLeft) : tr.replay.paidNote}
-            </p>
+            {/* Sin cuenta no hay rondas con XP. */}
+            {hasLeagueIdentity() && (
+              <p className="text-[11px] text-neutral-400">
+                {freeLeft > 0 ? tr.replay.freeLeft(freeLeft) : paidLeft > 0 ? tr.replay.paidXpLeft(paidLeft) : tr.replay.paidNote}
+              </p>
+            )}
             <button onClick={onExit} className="brutal-sm brutal-press rounded-xl bg-surface px-6 py-3 font-bold text-white">
               {tr.region.chooseOtherMode}
             </button>
