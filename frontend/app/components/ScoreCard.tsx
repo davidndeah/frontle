@@ -8,6 +8,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { drawScoreCard, shareCanvas, type ScoreCardData } from "../lib/scoreCard";
+import { Ico } from "./icons/Icon3D";
 
 export default function ScoreCard({
   data,
@@ -44,7 +45,7 @@ export default function ScoreCard({
         onClick={share}
         className="brutal-sm brutal-press w-full rounded-xl bg-gold px-6 py-3 font-bold text-surface"
       >
-        {done ? copiedLabel : `📤 ${label}`}
+        {done ? copiedLabel : <><Ico name="share" emoji="📤" size={18} /> {label}</>}
       </button>
     </div>
   );
