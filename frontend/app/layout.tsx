@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Fredoka, Archivo, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { THEME_INIT_SCRIPT } from "./lib/theme";
+import { SEASON_INIT_SCRIPT } from "./lib/season";
 import { ESTETICA_INIT_SCRIPT, EsteticaRoot } from "./lib/estetica";
 import { SITE_URL } from "./lib/site";
 
@@ -126,6 +127,8 @@ export default function RootLayout({
         {/* Fija el tema (data-theme) ANTES de pintar, para que no haya destello
             del tema equivocado en la primera carga. Lee localStorage directo. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        {/* Modo navidad (1-dic → 10-ene): data-season antes de pintar. */}
+        <script dangerouslySetInnerHTML={{ __html: SEASON_INIT_SCRIPT }} />
         {process.env.NEXT_PUBLIC_ESTETICA_LAB === "1" && (
           <script dangerouslySetInnerHTML={{ __html: ESTETICA_INIT_SCRIPT }} />
         )}

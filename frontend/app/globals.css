@@ -1483,3 +1483,129 @@ body {
 #game-timer { scroll-margin-top: calc(78px + env(safe-area-inset-top, 0px)); }
 /* La pastilla de la prueba de estética no estorba mientras se escribe. */
 :root[data-escribiendo] .est-pill { display: none; }
+
+/* ============================================================
+   Modo navidad (1-dic → 10-ene, lib/season.ts). Solo re-tiñe los halos del
+   fondo y el prisma de las celebraciones: el violeta de la marca y los
+   colores semánticos del juego (semáforo, origen/destino) no se tocan.
+   ============================================================ */
+:root[data-season="navidad"] {
+  --glow-a: rgba(220, 38, 38, 0.22);   /* rojo navidad arriba */
+  --glow-b: rgba(34, 197, 94, 0.14);   /* verde pino al lado */
+  --prism-grad: linear-gradient(100deg, #f87171 0%, #ef4444 26%, #ffffff 50%, #4ade80 76%, #fcff52 100%);
+}
+
+.nieve {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.copo {
+  position: absolute;
+  top: -12px;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.6);
+  animation: copo-cae var(--dur) linear var(--delay) infinite;
+  will-change: transform;
+}
+@keyframes copo-cae {
+  0%   { transform: translate3d(0, 0, 0); }
+  50%  { transform: translate3d(var(--drift), 55vh, 0); }
+  100% { transform: translate3d(0, 110vh, 0); }
+}
+
+/* Gorro de Papá Noel sobre Bordy (mismo lienzo 1280x1520 que el birrete). */
+.br-gorro { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.br-pompon { transform-origin: 1050px 305px; transform-box: view-box; animation: br-pompon 2.6s ease-in-out infinite; }
+@keyframes br-pompon {
+  0%, 100% { transform: rotate(-6deg); }
+  50%      { transform: rotate(7deg); }
+}
+
+/* Saludo de temporada en Inicio */
+.saludo-navidad {
+  background: linear-gradient(100deg, rgba(220, 38, 38, 0.22), rgba(34, 197, 94, 0.18));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nieve { display: none; }
+  .br-pompon { animation: none; }
+}
+
+/* ---------- Splash de navidad (SplashNavidad.tsx) ----------
+   Solo existe con <html data-splash="1"> (script del <head>). Dura 2 s: el
+   logo rebota (0–0.6 s), cae el gorro (0.45–0.95 s), sube el nombre
+   (0.7–1.1 s) y todo se desvanece (1.6–2 s). */
+.splash-navidad { display: none; }
+:root[data-splash="1"] .splash-navidad {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  overflow: hidden;
+  background:
+    radial-gradient(420px 320px at 50% 38%, rgba(220, 38, 38, 0.28), transparent 70%),
+    radial-gradient(360px 300px at 50% 70%, rgba(34, 197, 94, 0.16), transparent 70%),
+    var(--bg);
+  animation: splash-fuera 2s ease both;
+}
+@keyframes splash-fuera {
+  0%, 80% { opacity: 1; visibility: visible; }
+  100%    { opacity: 0; visibility: hidden; }
+}
+.splash-logo { position: relative; width: 160px; height: 160px; animation: splash-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.splash-globo { width: 100%; height: 100%; border-radius: 36px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45); }
+@keyframes splash-pop {
+  0%   { transform: scale(0.4); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.splash-gorro {
+  position: absolute;
+  left: 30px;
+  top: 30px;
+  width: 88px;
+  overflow: visible;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.45));
+  animation: splash-gorro 0.5s cubic-bezier(0.34, 1.4, 0.64, 1) 0.45s both;
+}
+@keyframes splash-gorro {
+  0%   { transform: translateY(-90px) rotate(-40deg); opacity: 0; }
+  60%  { opacity: 1; }
+  100% { transform: translateY(0) rotate(-14deg); opacity: 1; }
+}
+.splash-pompon { transform-origin: 1050px 305px; transform-box: view-box; animation: br-pompon 0.7s ease-in-out 0.95s 2; }
+.splash-nombre { font-size: 40px; font-weight: 800; letter-spacing: 0.04em; animation: splash-sube 0.4s ease-out 0.7s both; }
+.splash-saludo { font-size: 14px; color: var(--ink); opacity: 0.85; animation: splash-sube 0.4s ease-out 0.9s both; }
+@keyframes splash-sube {
+  0%   { transform: translateY(14px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 0.95; }
+}
+.splash-copo {
+  position: absolute;
+  top: -10px;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 9999px;
+  background: #fff;
+  opacity: 0.7;
+  animation: splash-nieve 2s linear var(--delay) both;
+}
+@keyframes splash-nieve {
+  0%   { transform: translateY(0); }
+  100% { transform: translateY(70vh); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash-logo, .splash-gorro, .splash-nombre, .splash-saludo, .splash-copo, .splash-pompon { animation: none; }
+  .splash-gorro { transform: rotate(-14deg); }
+  .splash-copo { display: none; }
+}

@@ -16,6 +16,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useEstetica } from "../lib/estetica";
+import { useNavidad } from "../lib/useNavidad";
 
 /** Estado emocional de Bordy. `idle` es el reposo de siempre. */
 export type BordyMood = "idle" | "acierto" | "desvio" | "fallo" | "racha" | "pensando";
@@ -276,6 +277,26 @@ function Birrete() {
   );
 }
 
+/**
+ * Gorro de Papá Noel (modo navidad, 1-dic → 10-ene). Mismo lienzo que el
+ * birrete. El ribete blanco abraza la cabeza por encima del visor (que
+ * empieza en y≈400) y el cono se dobla hacia la derecha por DEBAJO del LED
+ * (que termina en y=103): la antena atraviesa el gorro y el LED, que dice el
+ * estado de ánimo, sigue a la vista.
+ */
+function GorroNavidad() {
+  return (
+    <svg className="br-gorro" viewBox="0 0 1280 1520" aria-hidden="true">
+      <path d="M330 330 C 370 200, 520 140, 680 150 C 840 160, 1000 215, 1070 300 L 1032 322 C 970 268, 950 258, 950 330 Z" fill="#dc2626" />
+      {/* Sombra del pliegue: da volumen al cono doblado. */}
+      <path d="M680 150 C 840 160, 1000 215, 1070 300 L 1048 314 C 990 244, 860 196, 700 182 Z" fill="#b91c1c" />
+      <rect x="300" y="300" width="680" height="86" rx="43" fill="#ffffff" />
+      <rect x="300" y="352" width="680" height="34" rx="17" fill="#e5e7eb" />
+      <circle className="br-pompon" cx="1088" cy="318" r="54" fill="#ffffff" />
+    </svg>
+  );
+}
+
 export default function Bordy({
   mood = "idle",
   className = "",
@@ -308,6 +329,7 @@ export default function Bordy({
   const [tick, setTick] = useState(0);
   const previo = useRef<BordyMood>(mood);
   const { nueva } = useEstetica();
+  const navidad = useNavidad();
   const v2 = v2Prop ?? nueva;
 
   useEffect(() => {
@@ -377,7 +399,7 @@ export default function Bordy({
                       <Ojos forma={rig.cara ?? "normal"} />
                       <Boca forma={rig.boca ?? "real"} />
                     </svg>
-                    {graduado && <Birrete />}
+                    {graduado ? <Birrete /> : navidad && <GorroNavidad />}
                   </div>
                   <img className="br-brazoI bv2-armI" src="/bordy/brazo-izq.webp" alt="" />
                   <img className="br-brazoD bv2-armD" src="/bordy/brazo-der.webp" alt="" />
@@ -435,7 +457,7 @@ export default function Bordy({
                 </svg>
                 {/* Al final del rig a propósito: `.br-base` es el cuerpo a
                     tamaño completo y taparía el birrete si fuera antes. */}
-                {graduado && <Birrete />}
+                {graduado ? <Birrete /> : navidad && <GorroNavidad />}
               </div>
               {mood === "racha" && (
                 <>
