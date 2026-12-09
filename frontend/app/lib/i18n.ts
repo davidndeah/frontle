@@ -221,6 +221,23 @@ type Dict = {
     colRank: string;
     colPoints: string;
   };
+  // Código de los videos de YouTube → monedas (migración 0037).
+  videoCode: {
+    title: string;
+    sub: (n: number) => string;
+    placeholder: string;
+    claim: string;
+    watch: string;
+    ok: (n: number) => string;
+    bad_code: string;
+    used_code: string;
+    already_today: string;
+    too_many: string;
+    blocked: string;
+    identity: string;
+    no_player: string;
+    network: string;
+  };
   // Tienda de monedas (v2 Fase 2): pistas y reintentos de los modos de la liga.
   coins: {
     shop: string;
@@ -247,6 +264,9 @@ type Dict = {
       crediting: string;
     };
     stepNote: string;
+    // Gasto fallido que NO es falta de saldo (ver CoinSpendNotice).
+    otherDevice: string;
+    spendFailed: string;
   };
   // Aviso de XP al ganar en los modos libres (Regiones, Quiz, Práctica).
   xpWin: {
@@ -279,6 +299,17 @@ type Dict = {
     /** Botón de ronda pagada que SÍ da XP (tras agotar las gratis). */
     paidXp: (coins: number, xp: number) => string;
     paidXpLeft: (n: number) => string;
+  };
+  // Recuperar la wallet en este dispositivo (lib/secret.ts → recoverIdentity).
+  identity: {
+    recover: string;
+    recovering: string;
+    done: string;
+    hint: string;
+    cancelled: string;
+    wrongWallet: string;
+    noFunds: string;
+    failed: string;
   };
   // Tarjeta de racha (v2 Fase 3): congelar y reparar con monedas.
   streakCard: {
@@ -328,7 +359,7 @@ type Dict = {
   chooseLevel: string;
   tabs: { jugar: string; modos: string; ranking: string; perfil: string };
   // Inicio y pestaña Modos: cierres de ranking, puerta a los modos y Aprender.
-  hub: { closings: string; dailyRanking: string; weeklyLeague: string; modesTitle: string; modesSub: string; learnTitle: string };
+  hub: { featured: string; rushRules: string; rushNext: string; closings: string; dailyRanking: string; weeklyLeague: string; modesTitle: string; modesSub: string; learnTitle: string };
   // Pantalla del reto: entrada con el globo y panel de pistas.
   challenge: { skipIntro: string; hintLetter: string; hintLetterMore: string; hintNext: string; hintAll: string; letterTitle: string };
   profileGuest: string;
@@ -342,6 +373,8 @@ type Dict = {
   deposit: string;
   addressCopied: string;
   language: string;
+  myCountry: string;
+  countryAuto: string;
   audio: string;
   music: string;
   effects: string;
@@ -355,6 +388,88 @@ type Dict = {
   practiceHint: string;
   practiceNextRound: string;
   practiceExit: string;
+  // Duelos 1 contra 1 (lib/duels.ts, components/DuelsGame.tsx)
+  duels: {
+    title: string;
+    cardSub: (pending: number) => string;
+    intro: string;
+    tabPending: string;
+    tabNew: string;
+    tabHistory: string;
+    noWallet: string;
+    identity: string;
+    loadError: string;
+    retry: string;
+    emptyPending: string;
+    emptyHistory: string;
+    from: (name: string) => string;
+    aPlayer: string;
+    expiresIn: (time: string) => string;
+    waitingFor: (name: string | null) => string;
+    play: string;
+    resume: string;
+    haveCode: string;
+    codePlaceholder: string;
+    join: string;
+    codeErrors: Record<string, string>;
+    pickRival: string;
+    searchPlaceholder: string;
+    recentPlayers: string;
+    noPlayers: string;
+    anyone: string;
+    anyoneSub: string;
+    level: string;
+    start: string;
+    hintPenalty: (seconds: number) => string;
+    penalty: (hints: number, seconds: number) => string;
+    mark: (countries: number, time: string) => string;
+    target: (name: string, mark: string) => string;
+    sentTitle: string;
+    sentTo: (name: string) => string;
+    sentOpen: string;
+    codeLabel: string;
+    share: string;
+    copy: string;
+    copied: string;
+    shareFailed: string;
+    /** Invitación que se comparte. `auto`: el link ya abre el duelo (web);
+     *  si no, hay que escribir el código (deeplink de MiniPay, sin parámetros).
+     *  Los *asteriscos* son negrita en WhatsApp y Telegram. */
+    shareMessage: (o: { mark: string; level: string; code: string; link: string; auto: boolean }) => string;
+    copyInvite: string;
+    inviteCopied: string;
+    previewLabel: string;
+    resultWin: string;
+    resultLose: string;
+    resultTie: string;
+    waiting: string;
+    noPlay: string;
+    winnerTag: string;
+    countriesWord: (n: number) => string;
+    hintsShort: (n: number) => string;
+    summaryTitle: string;
+    playedOn: (date: string) => string;
+    close: string;
+    win: string;
+    lose: string;
+    tie: string;
+    expired: string;
+    you: string;
+    rival: string;
+    rematch: string;
+    back: string;
+    record: (wins: number, losses: number, name: string) => string;
+    askName: string;
+    setName: string;
+    practiceCta: string;
+    genericError: string;
+    tooMany: string;
+    leftToday: (left: number, max: number) => string;
+    noneLeft: string;
+    xpRule: (win: number, lose: number, tie: number) => string;
+    xpGained: (xp: number) => string;
+    noXp: string;
+  };
   // Modo Regiones (marco del juego; los nombres de subdivisiones van en idioma local)
   region: {
     challengeOfDay: string;
@@ -448,7 +563,7 @@ type Dict = {
   // `signIn` es el chip del header cuando aún no hay wallet ni alias.
   // `signOut` solo se ofrece a las sesiones de correo (Privy): la wallet de
   // MiniPay la inyecta el navegador y la dapp no puede desconectarla.
-  walletSheet: { title: string; connectedAs: string; signIn: string; signOut: string; signOutHint: string };
+  walletSheet: { title: string; connectedAs: string; signIn: string; signOut: string; signOutHint: string; needDaily: string; needDailyShort: string; practiceInstead: string };
   // Sheet del header que agrupa idioma + audio (botón ⚙️)
   settingsSheet: { title: string; language: string; theme: string; themes: { default: string; premium: string } };
   // Menú de Bordy (lo que abre el FAB): atajos a lo que ya existe
@@ -483,6 +598,42 @@ type Dict = {
     correct: (name: string) => string;
     /** Aviso al cambiar de nivel a mitad de ronda: no se rerollea el reto. */
     levelNextRound: string;
+  };
+  // Flag Rush: 10 banderas por ventana de 8 h (supabase/functions/game/rush.ts)
+  rush: {
+    title: string; sub: string;
+    rules: string;
+    windows: string;
+    windowState: Record<"jugada" | "abierta" | "pendiente" | "pasada", string>;
+    xpToday: (x: number, max: number) => string;
+    play: string; resume: string;
+    playedTitle: string;
+    nextIn: (wait: string) => string;
+    lessThanMinute: string;
+    progress: (n: number, total: number) => string;
+    secondsLeft: (s: number) => string;
+    timeUp: string;
+    right: string;
+    wasIt: (name: string) => string;
+    score: (c: number, total: number) => string;
+    gained: (x: number) => string;
+    noXp: string;
+    capped: string;
+    sanctioned: string;
+    practice: string; practiceTag: string; practiceAgain: string;
+    practiceNote: string;
+    back: string;
+    loading: string;
+    errNoPlayer: string;
+    errIdentity: string;
+    errImage: string;
+    errNetwork: string;
+    retry: string;
+    mockBadge: string;
+    /** Aviso antes de jugar: salir con una bandera a la vista es fallo. */
+    leaveWarning: string;
+    /** Lo que se explica al volver tras salir con una bandera a la vista. */
+    leftFail: string;
   };
   // Sustantivo localizado por tipo de subdivisión (singular/plural). `gender`
   // ("m"/"f") es el mismo en es/pt/fr para un nounKey dado (cognados
@@ -678,6 +829,22 @@ const STRINGS: Record<Locale, Dict> = {
       colRank: "Puesto",
       colPoints: "Puntos",
     },
+    videoCode: {
+      title: "Código de video",
+      sub: (n) => `Busca el código en nuestros videos de YouTube y gana ${n} 🪙 gratis. Un código al día.`,
+      placeholder: "Ej. ANDES26",
+      claim: "Canjear",
+      watch: "Ver videos",
+      ok: (n) => `¡Listo! +${n} 🪙`,
+      bad_code: "Ese código no existe o ya venció.",
+      used_code: "Ya canjeaste este código.",
+      already_today: "Ya canjeaste un código hoy. Vuelve mañana.",
+      too_many: "Demasiados intentos hoy. Prueba mañana.",
+      blocked: "Esta cuenta no puede canjear códigos por ahora.",
+      identity: "No pudimos verificar este dispositivo. Inténtalo más tarde.",
+      no_player: "Juega una partida para poder canjear códigos.",
+      network: "Sin conexión. Inténtalo de nuevo.",
+    },
     coins: {
       shop: "Tienda de monedas",
       shopSub: "Pistas y nuevos intentos para la liga",
@@ -699,6 +866,8 @@ const STRINGS: Record<Locale, Dict> = {
         crediting: "Acreditando tus monedas…",
       },
       stepNote: "Puede tardar hasta un minuto. No cierres la app.",
+      otherDevice: "Tus monedas están a salvo, pero tu cuenta está activa en otro dispositivo. Actívala aquí con una confirmación para usarlas.",
+      spendFailed: "No pudimos usar tus monedas. Revisa tu conexión e inténtalo de nuevo.",
     },
     xpWin: {
       title: "XP ganado",
@@ -707,7 +876,7 @@ const STRINGS: Record<Locale, Dict> = {
       capped: "Ya sumaste todo el XP que da este modo hoy. Puedes seguir jugando para practicar: vuelve mañana para más XP.",
       rank: (pos, players) => `Vas #${pos} de ${players} en la liga`,
       total: (xp) => `${xp} XP esta semana`,
-      needWallet: "Conecta tu billetera para competir en la liga semanal.",
+      needWallet: "Conecta tu billetera para ganar XP y competir en la liga semanal.",
       close: "Seguir",
       weeklyLabel: "Liga semanal",
       dailyLabel: "Ranking de hoy",
@@ -723,6 +892,16 @@ const STRINGS: Record<Locale, Dict> = {
       paidXp: (coins, xp) => `Jugar otra vez · ${coins} 🪙 · +${xp} XP`,
       paidXpLeft: (n) => (n === 1 ? "Te queda 1 ronda pagada con XP hoy" : `Te quedan ${n} rondas pagadas con XP hoy`),
     },
+    identity: {
+      recover: "Activar este dispositivo",
+      recovering: "Confirmando…",
+      done: "Listo: este dispositivo ya está activo.",
+      hint: "Es una confirmación de 0 USDT: solo pagas la comisión de red.",
+      cancelled: "Cancelado. Puedes intentarlo cuando quieras.",
+      wrongWallet: "Abre Frontle con la misma wallet de tu cuenta.",
+      noFunds: "Necesitas un poco de saldo para la comisión de red.",
+      failed: "No se pudo activar. Intenta de nuevo.",
+    },
     streakCard: {
       days: "días seguidos",
       freezeHint: "Un congelador cubre un día que no puedas jugar y mantiene viva tu racha. Puedes guardar hasta 2.",
@@ -733,7 +912,7 @@ const STRINGS: Record<Locale, Dict> = {
       repaired: "¡Racha recuperada!",
       notRepairable: "Esa racha ya no se puede recuperar.",
       needCoins: "No te alcanzan las monedas. Consigue más en la tienda.",
-      otherDevice: "Tu cuenta se usa en otro dispositivo. Compra monedas aquí para activarlo.",
+      otherDevice: "Tu cuenta está activa en otro dispositivo. Actívala aquí con una confirmación.",
     },
     footer: "Frontle · Juego diario de geografía · Hecho en Colombia",
     footerDisclaimer: "Frontle es operado de forma independiente y no está afiliado a Opera ni a MiniPay.",
@@ -777,7 +956,7 @@ const STRINGS: Record<Locale, Dict> = {
     },
     chooseLevel: "Elige nivel",
     tabs: { jugar: "Inicio", modos: "Modos", ranking: "Ranking", perfil: "Perfil" },
-    hub: { closings: "Cierre de rankings", dailyRanking: "Ranking diario", weeklyLeague: "Liga semanal", modesTitle: "Modos de juego", modesSub: "Regiones, banderas, contornos y práctica", learnTitle: "Aprende a jugar" },
+    hub: { featured: "Destacados", rushRules: "10 banderas · 10 segundos cada una", rushNext: "Próxima ventana", closings: "Cierre de rankings", dailyRanking: "Ranking diario", weeklyLeague: "Liga semanal", modesTitle: "Modos de juego", modesSub: "Regiones, banderas, contornos y práctica", learnTitle: "Aprende a jugar" },
     challenge: { skipIntro: "Toca para empezar ya", hintLetter: "Una letra", hintLetterMore: "Otra letra", hintNext: "Silueta siguiente", hintAll: "Todas las siluetas", letterTitle: "Siguiente país" },
     profileGuest: "Invitado",
     profileConnected: "Conectado",
@@ -790,6 +969,8 @@ const STRINGS: Record<Locale, Dict> = {
     deposit: "Agregar dinero",
     addressCopied: "¡Dirección copiada!",
     language: "Idioma",
+    myCountry: "Mi país",
+    countryAuto: "Automático",
     audio: "Audio",
     music: "Música",
     effects: "Efectos",
@@ -807,6 +988,100 @@ const STRINGS: Record<Locale, Dict> = {
     practiceHint: "Pista (gratis)",
     practiceNextRound: "Otra ronda",
     practiceExit: "Salir de práctica",
+    duels: {
+      title: "Duelos",
+      cardSub: (n) => (n > 0 ? `${n} ${n === 1 ? "pendiente" : "pendientes"}` : "1 contra 1"),
+      intro: "Reta a otro jugador al mismo reto. Gana quien use menos países; si empatan, el más rápido.",
+      tabPending: "Pendientes",
+      tabNew: "Retar",
+      tabHistory: "Historial",
+      noWallet: "Para jugar duelos necesitas tu cuenta: abre Frontle en MiniPay o entra con tu correo.",
+      identity: "No pudimos confirmar tu cuenta en este dispositivo.",
+      loadError: "No se pudo cargar. Revisa tu conexión.",
+      retry: "Reintentar",
+      emptyPending: "No tienes duelos pendientes. ¡Reta a alguien!",
+      emptyHistory: "Aún no has terminado ningún duelo.",
+      from: (name) => `${name} te retó`,
+      aPlayer: "Un jugador",
+      expiresIn: (t) => `Vence en ${t}`,
+      waitingFor: (name) => (name ? `Esperando a ${name}` : "Esperando rival"),
+      play: "Jugar",
+      resume: "Continuar",
+      haveCode: "¿Tienes un código?",
+      codePlaceholder: "Código de 6 letras",
+      join: "Entrar",
+      codeErrors: {
+        bad_code: "Ese código no existe.",
+        expired: "Ese duelo ya venció.",
+        taken: "Otro jugador ya aceptó ese duelo.",
+        own_duel: "Ese duelo es tuyo: compártelo con un amigo.",
+      },
+      pickRival: "Elige a tu rival",
+      searchPlaceholder: "Busca por alias",
+      recentPlayers: "Jugadores recientes",
+      noPlayers: "No encontramos a nadie con ese alias.",
+      anyone: "Cualquiera con el código",
+      anyoneSub: "Lo compartes por WhatsApp o donde quieras",
+      level: "Nivel",
+      start: "Empezar duelo",
+      hintPenalty: (s) => `Cada pista suma ${s} s a tu tiempo.`,
+      penalty: (n, s) => `${n} ${n === 1 ? "pista" : "pistas"}: +${n * s} s`,
+      mark: (n, t) => `${n} ${n === 1 ? "país" : "países"} · ${t}`,
+      target: (name, m) => `Marca de ${name}: ${m}`,
+      sentTitle: "¡Duelo enviado!",
+      sentTo: (name) => `${name} lo verá en sus Duelos. Tiene 24 h.`,
+      sentOpen: "Compártelo para que alguien lo acepte. Vence en 24 h.",
+      codeLabel: "Código del duelo",
+      share: "Compartir duelo",
+      copy: "Copiar",
+      copied: "Copiado",
+      shareFailed: "No se pudo compartir. Copia el código o el link.",
+      shareMessage: ({ mark, level, code, link, auto }) =>
+        `⚔️ *¡Te reto a un duelo en Frontle!*
+
+🗺️ Nivel: ${level}
+🏁 Mi marca: ${mark}
+¿Me ganas? 😏
+
+🔑 Código: *${code}*
+
+` +
+        (auto ? `👉 Acepta aquí: ${link}` : `👉 Abre Frontle: ${link}
+En Modos → Duelos escribe el código.`),
+      copyInvite: "Copiar invitación",
+      inviteCopied: "¡Invitación copiada! Pégala en WhatsApp o donde quieras.",
+      previewLabel: "Así se verá tu mensaje",
+      resultWin: "Ganaste",
+      resultLose: "Perdiste",
+      resultTie: "Empate",
+      waiting: "Esperando…",
+      noPlay: "No jugó",
+      winnerTag: "Gana",
+      countriesWord: (n) => (n === 1 ? "país" : "países"),
+      hintsShort: (n) => `${n} ${n === 1 ? "pista" : "pistas"}`,
+      summaryTitle: "Resumen del duelo",
+      playedOn: (d) => `Jugado el ${d}`,
+      close: "Cerrar",
+      win: "¡Ganaste el duelo!",
+      lose: "Esta vez ganó tu rival",
+      tie: "¡Empate!",
+      expired: "Venció",
+      you: "Tú",
+      rival: "Rival",
+      rematch: "Revancha",
+      back: "Volver a Duelos",
+      record: (w, l, name) => `Tú ${w} – ${l} ${name}`,
+      askName: "Pon tu nombre para que tus rivales sepan quién les ganó.",
+      setName: "Poner nombre",
+      practiceCta: "Reta a un amigo",
+      genericError: "Algo falló. Intenta de nuevo.",
+      tooMany: "Ya hiciste tus 3 duelos de hoy. Vuelve mañana.",
+      leftToday: (left, max) => `Te quedan ${left} de ${max} duelos hoy`,
+      noneLeft: "Ya hiciste tus duelos de hoy. Mañana tienes más.",
+      xpRule: (w, l, t) => `Ganar: +${w} XP · Perder: +${l} XP · Empate: +${t} XP (hasta 3 duelos con XP al día)`,
+      xpGained: (xp) => `+${xp} XP`,
+      noXp: "Este duelo no sumó XP: ya tenías el tope del día o ya habías sumado contra este rival hoy.",
+    },
     region: {
       challengeOfDay: "Reto del día",
       timerStarts: "El cronómetro arranca al pulsar Jugar",
@@ -835,7 +1110,7 @@ const STRINGS: Record<Locale, Dict> = {
       zoomIn: "Acercar", zoomOut: "Alejar", recenter: "Reencuadrar", settings: "Ajustes",
     },
     name: { title: "¡Elige tu nombre!", sub: "Así apareces en el ranking (en vez de tu billetera).", save: "Guardar", skip: "Usar mi billetera" },
-    walletSheet: { title: "💰 Tu billetera", connectedAs: "Conectado como", signIn: "👤 Entrar", signOut: "Cerrar sesión", signOutHint: "Podrás volver a entrar con otro correo." },
+    walletSheet: { title: "💰 Tu billetera", connectedAs: "Conectado como", signIn: "👤 Entrar", signOut: "Cerrar sesión", signOutHint: "Podrás volver a entrar con otro correo.", needDaily: "Para jugar el reto diario necesitas una cuenta: así tu partida cuenta para el ranking y el premio del día.", practiceInstead: "Practicar mientras tanto", needDailyShort: "Para jugar el reto necesitas una cuenta" },
     settingsSheet: { title: "⚙️ Ajustes", language: "Idioma", theme: "Tema", themes: { default: "Clásico", premium: "Premium" } },
     bordyMenu: {
       open: "Abrir el menú de Bordy", title: "¿En qué te ayudo?", sub: "Soy Bordy, tu guía",
@@ -861,6 +1136,39 @@ const STRINGS: Record<Locale, Dict> = {
       wrong: "No es ese, ¡sigue intentando!",
       correct: (n) => `¡Correcto! Era ${n} 🎉`,
       levelNextRound: "Se aplica en la próxima ronda",
+    },
+    rush: {
+      title: "Flag Rush", sub: "10 banderas · una partida cada 8 horas",
+      rules: "10 banderas, 10 segundos cada una. Juegas una vez por ventana y cuentan tus 2 mejores partidas del día.",
+      windows: "Ventanas de hoy",
+      windowState: { jugada: "jugada", abierta: "abierta", pendiente: "más tarde", pasada: "se pasó" },
+      xpToday: (x, max) => `XP de hoy: ${x} de ${max}`,
+      play: "Jugar", resume: "Continuar partida",
+      playedTitle: "Ya jugaste esta ventana",
+      nextIn: (w) => `Próxima ventana en ${w}`,
+      lessThanMinute: "menos de 1 min",
+      progress: (n, total) => `Bandera ${n} de ${total}`,
+      secondsLeft: (sec) => `${sec} s`,
+      timeUp: "¡Se acabó el tiempo!",
+      right: "¡Bien!",
+      wasIt: (n) => `Era ${n}`,
+      score: (c, total) => `${c} de ${total}`,
+      gained: (x) => `+${x} XP para la liga`,
+      noXp: "Con 5 aciertos ya sumas XP.",
+      capped: "Ya tienes el máximo de XP de hoy en Flag Rush.",
+      sanctioned: "Esta cuenta está en revisión: la partida cuenta, pero no suma XP.",
+      practice: "Practicar sin XP", practiceTag: "Práctica · sin XP", practiceAgain: "Otra práctica",
+      practiceNote: "Las prácticas no suman XP ni cuentan para la ventana.",
+      back: "Volver a los modos",
+      loading: "Preparando las banderas…",
+      errNoPlayer: "Conecta tu billetera para jugar Flag Rush y sumar XP. Mientras tanto puedes practicar.",
+      errIdentity: "Tu cuenta está activa en otro dispositivo. Actívala aquí con una confirmación.",
+      errImage: "No cargó la bandera.",
+      errNetwork: "No hay conexión con el servidor.",
+      retry: "Reintentar",
+      mockBadge: "Simulador",
+      leaveWarning: "Si sales de la pantalla o bloqueas el celular con una bandera a la vista, esa bandera cuenta como fallo.",
+      leftFail: "Saliste con una bandera en pantalla: cuenta como fallo.",
     },
     comingSoon: "coming soon",
     home: { titlePre: "Conecta el", titleWord: "mundo", streak: "racha", level: (n) => `⚡ Nivel ${n}`, milestone: (n) => `¡Racha de ${n} días! Sigue así 🔥`, pendingToday: "Reto de hoy pendiente" },
@@ -1112,6 +1420,22 @@ const STRINGS: Record<Locale, Dict> = {
       colRank: "Rank",
       colPoints: "Points",
     },
+    videoCode: {
+      title: "Video code",
+      sub: (n) => `Find the code in our YouTube videos and get ${n} 🪙 free. One code per day.`,
+      placeholder: "E.g. ANDES26",
+      claim: "Redeem",
+      watch: "Watch videos",
+      ok: (n) => `Done! +${n} 🪙`,
+      bad_code: "That code doesn't exist or has expired.",
+      used_code: "You already redeemed this code.",
+      already_today: "You already redeemed a code today. Come back tomorrow.",
+      too_many: "Too many tries today. Try again tomorrow.",
+      blocked: "This account can't redeem codes right now.",
+      identity: "We couldn't verify this device. Try again later.",
+      no_player: "Play a game first to redeem codes.",
+      network: "No connection. Try again.",
+    },
     coins: {
       shop: "Coin shop",
       shopSub: "Hints and new attempts for the league",
@@ -1133,6 +1457,8 @@ const STRINGS: Record<Locale, Dict> = {
         crediting: "Crediting your coins…",
       },
       stepNote: "This can take up to a minute. Please don't close the app.",
+      otherDevice: "Your coins are safe, but your account is active on another device. Activate it here with one confirmation to use them.",
+      spendFailed: "We couldn't use your coins. Check your connection and try again.",
     },
     xpWin: {
       title: "XP earned",
@@ -1141,7 +1467,7 @@ const STRINGS: Record<Locale, Dict> = {
       capped: "You've earned all the XP this mode gives today. Keep playing to practise: come back tomorrow for more XP.",
       rank: (pos, players) => `You're #${pos} of ${players} in the league`,
       total: (xp) => `${xp} XP this week`,
-      needWallet: "Connect your wallet to compete in the weekly league.",
+      needWallet: "Connect your wallet to earn XP and compete in the weekly league.",
       close: "Continue",
       weeklyLabel: "Weekly league",
       dailyLabel: "Today's ranking",
@@ -1157,6 +1483,16 @@ const STRINGS: Record<Locale, Dict> = {
       paidXp: (coins, xp) => `Play again · ${coins} 🪙 · +${xp} XP`,
       paidXpLeft: (n) => (n === 1 ? "1 paid round with XP left today" : `${n} paid rounds with XP left today`),
     },
+    identity: {
+      recover: "Activate this device",
+      recovering: "Confirming…",
+      done: "Done: this device is now active.",
+      hint: "It's a 0 USDT confirmation: you only pay the network fee.",
+      cancelled: "Cancelled. You can try again anytime.",
+      wrongWallet: "Open Frontle with the same wallet as your account.",
+      noFunds: "You need a small balance for the network fee.",
+      failed: "Couldn't activate. Try again.",
+    },
     streakCard: {
       days: "days in a row",
       freezeHint: "A freeze covers one day you can't play and keeps your streak alive. You can hold up to 2.",
@@ -1167,7 +1503,7 @@ const STRINGS: Record<Locale, Dict> = {
       repaired: "Streak restored!",
       notRepairable: "That streak can't be restored anymore.",
       needCoins: "Not enough coins. Get more in the shop.",
-      otherDevice: "Your account is in use on another device. Buy coins here to activate it.",
+      otherDevice: "Your account is active on another device. Activate it here with one confirmation.",
     },
     footer: "Frontle · Daily geography game · Made in Colombia",
     footerDisclaimer: "Frontle is operated independently and is not affiliated with Opera or MiniPay.",
@@ -1211,7 +1547,7 @@ const STRINGS: Record<Locale, Dict> = {
     },
     chooseLevel: "Choose level",
     tabs: { jugar: "Home", modos: "Modes", ranking: "Ranking", perfil: "Profile" },
-    hub: { closings: "Rankings close", dailyRanking: "Daily ranking", weeklyLeague: "Weekly league", modesTitle: "Game modes", modesSub: "Regions, flags, outlines and practice", learnTitle: "Learn to play" },
+    hub: { featured: "Featured", rushRules: "10 flags · 10 seconds each", rushNext: "Next window", closings: "Rankings close", dailyRanking: "Daily ranking", weeklyLeague: "Weekly league", modesTitle: "Game modes", modesSub: "Regions, flags, outlines and practice", learnTitle: "Learn to play" },
     challenge: { skipIntro: "Tap to start now", hintLetter: "One letter", hintLetterMore: "Another letter", hintNext: "Next outline", hintAll: "All outlines", letterTitle: "Next country" },
     profileGuest: "Guest",
     profileConnected: "Connected",
@@ -1224,6 +1560,8 @@ const STRINGS: Record<Locale, Dict> = {
     deposit: "Add Cash",
     addressCopied: "Address copied!",
     language: "Language",
+    myCountry: "My country",
+    countryAuto: "Automatic",
     audio: "Audio",
     music: "Music",
     effects: "Effects",
@@ -1241,6 +1579,100 @@ const STRINGS: Record<Locale, Dict> = {
     practiceHint: "Hint (free)",
     practiceNextRound: "Another round",
     practiceExit: "Exit practice",
+    duels: {
+      title: "Duels",
+      cardSub: (n) => (n > 0 ? `${n} pending` : "1 vs 1"),
+      intro: "Challenge another player to the same puzzle. Fewest countries wins; on a tie, the fastest.",
+      tabPending: "Pending",
+      tabNew: "Challenge",
+      tabHistory: "History",
+      noWallet: "You need your account to play duels: open Frontle in MiniPay or sign in with your email.",
+      identity: "We couldn't confirm your account on this device.",
+      loadError: "Couldn't load. Check your connection.",
+      retry: "Retry",
+      emptyPending: "No pending duels. Challenge someone!",
+      emptyHistory: "You haven't finished any duels yet.",
+      from: (name) => `${name} challenged you`,
+      aPlayer: "A player",
+      expiresIn: (t) => `Ends in ${t}`,
+      waitingFor: (name) => (name ? `Waiting for ${name}` : "Waiting for a rival"),
+      play: "Play",
+      resume: "Continue",
+      haveCode: "Got a code?",
+      codePlaceholder: "6-letter code",
+      join: "Join",
+      codeErrors: {
+        bad_code: "That code doesn't exist.",
+        expired: "That duel has ended.",
+        taken: "Another player already accepted that duel.",
+        own_duel: "That's your own duel: share it with a friend.",
+      },
+      pickRival: "Pick your rival",
+      searchPlaceholder: "Search by alias",
+      recentPlayers: "Recent players",
+      noPlayers: "Nobody found with that alias.",
+      anyone: "Anyone with the code",
+      anyoneSub: "Share it on WhatsApp or anywhere",
+      level: "Level",
+      start: "Start duel",
+      hintPenalty: (s) => `Each hint adds ${s} s to your time.`,
+      penalty: (n, s) => `${n} ${n === 1 ? "hint" : "hints"}: +${n * s} s`,
+      mark: (n, t) => `${n} ${n === 1 ? "country" : "countries"} · ${t}`,
+      target: (name, m) => `${name}'s score: ${m}`,
+      sentTitle: "Duel sent!",
+      sentTo: (name) => `${name} will see it in their Duels. They have 24 h.`,
+      sentOpen: "Share it so someone accepts it. It ends in 24 h.",
+      codeLabel: "Duel code",
+      share: "Share duel",
+      copy: "Copy",
+      copied: "Copied",
+      shareFailed: "Couldn't share. Copy the code or the link.",
+      shareMessage: ({ mark, level, code, link, auto }) =>
+        `⚔️ *I challenge you to a Frontle duel!*
+
+🗺️ Level: ${level}
+🏁 My score: ${mark}
+Can you beat me? 😏
+
+🔑 Code: *${code}*
+
+` +
+        (auto ? `👉 Accept here: ${link}` : `👉 Open Frontle: ${link}
+Go to Modes → Duels and enter the code.`),
+      copyInvite: "Copy invite",
+      inviteCopied: "Invite copied! Paste it in WhatsApp or anywhere you like.",
+      previewLabel: "Your message will look like this",
+      resultWin: "You won",
+      resultLose: "You lost",
+      resultTie: "Tie",
+      waiting: "Waiting…",
+      noPlay: "Didn't play",
+      winnerTag: "Wins",
+      countriesWord: (n) => (n === 1 ? "country" : "countries"),
+      hintsShort: (n) => `${n} ${n === 1 ? "hint" : "hints"}`,
+      summaryTitle: "Duel summary",
+      playedOn: (d) => `Played on ${d}`,
+      close: "Close",
+      win: "You won the duel!",
+      lose: "Your rival won this time",
+      tie: "It's a tie!",
+      expired: "Ended",
+      you: "You",
+      rival: "Rival",
+      rematch: "Rematch",
+      back: "Back to Duels",
+      record: (w, l, name) => `You ${w} – ${l} ${name}`,
+      askName: "Add your name so your rivals know who beat them.",
+      setName: "Add name",
+      practiceCta: "Challenge a friend",
+      genericError: "Something went wrong. Try again.",
+      tooMany: "You've played your 3 duels today. Come back tomorrow.",
+      leftToday: (left, max) => `${left} of ${max} duels left today`,
+      noneLeft: "You've played your duels for today. More tomorrow.",
+      xpRule: (w, l, t) => `Win: +${w} XP · Lose: +${l} XP · Tie: +${t} XP (up to 3 duels with XP a day)`,
+      xpGained: (xp) => `+${xp} XP`,
+      noXp: "This duel gave no XP: you'd hit today's cap or already earned XP against this rival today.",
+    },
     region: {
       challengeOfDay: "Daily challenge",
       timerStarts: "The timer starts when you tap Play",
@@ -1269,7 +1701,7 @@ const STRINGS: Record<Locale, Dict> = {
       zoomIn: "Zoom in", zoomOut: "Zoom out", recenter: "Recenter", settings: "Settings",
     },
     name: { title: "Choose your name!", sub: "This is how you appear in the ranking (instead of your wallet).", save: "Save", skip: "Use my wallet" },
-    walletSheet: { title: "💰 Your wallet", connectedAs: "Connected as", signIn: "👤 Sign in", signOut: "Sign out", signOutHint: "You can sign back in with a different email." },
+    walletSheet: { title: "💰 Your wallet", connectedAs: "Connected as", signIn: "👤 Sign in", signOut: "Sign out", signOutHint: "You can sign back in with a different email.", needDaily: "To play the daily challenge you need an account, so your game counts for the ranking and today's prize.", practiceInstead: "Practice in the meantime", needDailyShort: "You need an account to play the challenge" },
     settingsSheet: { title: "⚙️ Settings", language: "Language", theme: "Theme", themes: { default: "Classic", premium: "Premium" } },
     bordyMenu: {
       open: "Open Bordy's menu", title: "How can I help?", sub: "I'm Bordy, your guide",
@@ -1295,6 +1727,39 @@ const STRINGS: Record<Locale, Dict> = {
       wrong: "Not that one, keep trying!",
       correct: (n) => `Correct! It was ${n} 🎉`,
       levelNextRound: "Applies to the next round",
+    },
+    rush: {
+      title: "Flag Rush", sub: "10 flags · one game every 8 hours",
+      rules: "10 flags, 10 seconds each. You play once per window and your 2 best games of the day count.",
+      windows: "Today's windows",
+      windowState: { jugada: "played", abierta: "open", pendiente: "later", pasada: "missed" },
+      xpToday: (x, max) => `Today's XP: ${x} of ${max}`,
+      play: "Play", resume: "Resume game",
+      playedTitle: "You already played this window",
+      nextIn: (w) => `Next window in ${w}`,
+      lessThanMinute: "less than 1 min",
+      progress: (n, total) => `Flag ${n} of ${total}`,
+      secondsLeft: (sec) => `${sec} s`,
+      timeUp: "Time's up!",
+      right: "Nice!",
+      wasIt: (n) => `It was ${n}`,
+      score: (c, total) => `${c} of ${total}`,
+      gained: (x) => `+${x} XP for the league`,
+      noXp: "Get 5 right to start earning XP.",
+      capped: "You already have today's maximum XP in Flag Rush.",
+      sanctioned: "This account is under review: the game counts, but it earns no XP.",
+      practice: "Practice without XP", practiceTag: "Practice · no XP", practiceAgain: "Practice again",
+      practiceNote: "Practice games earn no XP and don't use your window.",
+      back: "Back to modes",
+      loading: "Getting the flags ready…",
+      errNoPlayer: "Connect your wallet to play Flag Rush and earn XP. You can practice meanwhile.",
+      errIdentity: "Your account is active on another device. Activate it here with one confirmation.",
+      errImage: "The flag didn't load.",
+      errNetwork: "Can't reach the server.",
+      retry: "Try again",
+      mockBadge: "Simulator",
+      leaveWarning: "If you leave the screen or lock your phone while a flag is showing, that flag counts as a miss.",
+      leftFail: "You left while a flag was showing: it counts as a miss.",
     },
     comingSoon: "coming soon",
     home: { titlePre: "Connect the", titleWord: "world", streak: "streak", level: (n) => `⚡ Level ${n}`, milestone: (n) => `${n}-day streak! Keep it going 🔥`, pendingToday: "Today's challenge pending" },
@@ -1548,6 +2013,22 @@ const STRINGS: Record<Locale, Dict> = {
       colRank: "Posição",
       colPoints: "Pontos",
     },
+    videoCode: {
+      title: "Código do vídeo",
+      sub: (n) => `Encontre o código nos nossos vídeos do YouTube e ganhe ${n} 🪙 grátis. Um código por dia.`,
+      placeholder: "Ex. ANDES26",
+      claim: "Resgatar",
+      watch: "Ver vídeos",
+      ok: (n) => `Pronto! +${n} 🪙`,
+      bad_code: "Esse código não existe ou já expirou.",
+      used_code: "Você já resgatou este código.",
+      already_today: "Você já resgatou um código hoje. Volte amanhã.",
+      too_many: "Tentativas demais hoje. Tente amanhã.",
+      blocked: "Esta conta não pode resgatar códigos por enquanto.",
+      identity: "Não conseguimos verificar este dispositivo. Tente mais tarde.",
+      no_player: "Jogue uma partida para poder resgatar códigos.",
+      network: "Sem conexão. Tente de novo.",
+    },
     coins: {
       shop: "Loja de moedas",
       shopSub: "Dicas e novas tentativas para a liga",
@@ -1569,6 +2050,8 @@ const STRINGS: Record<Locale, Dict> = {
         crediting: "Creditando suas moedas…",
       },
       stepNote: "Pode levar até um minuto. Não feche o app.",
+      otherDevice: "Suas moedas estão seguras, mas sua conta está ativa em outro dispositivo. Ative-a aqui com uma confirmação para usá-las.",
+      spendFailed: "Não conseguimos usar suas moedas. Verifique sua conexão e tente de novo.",
     },
     xpWin: {
       title: "XP ganho",
@@ -1577,7 +2060,7 @@ const STRINGS: Record<Locale, Dict> = {
       capped: "Você já somou todo o XP que este modo dá hoje. Pode continuar jogando para treinar: volte amanhã para mais XP.",
       rank: (pos, players) => `Você está em #${pos} de ${players} na liga`,
       total: (xp) => `${xp} XP esta semana`,
-      needWallet: "Conecte sua carteira para competir na liga semanal.",
+      needWallet: "Conecte sua carteira para ganhar XP e competir na liga semanal.",
       close: "Continuar",
       weeklyLabel: "Liga semanal",
       dailyLabel: "Ranking de hoje",
@@ -1593,6 +2076,16 @@ const STRINGS: Record<Locale, Dict> = {
       paidXp: (coins, xp) => `Jogar de novo · ${coins} 🪙 · +${xp} XP`,
       paidXpLeft: (n) => (n === 1 ? "Falta 1 rodada paga com XP hoje" : `Faltam ${n} rodadas pagas com XP hoje`),
     },
+    identity: {
+      recover: "Ativar este aparelho",
+      recovering: "Confirmando…",
+      done: "Pronto: este aparelho já está ativo.",
+      hint: "É uma confirmação de 0 USDT: você só paga a taxa de rede.",
+      cancelled: "Cancelado. Tente quando quiser.",
+      wrongWallet: "Abra o Frontle com a mesma carteira da sua conta.",
+      noFunds: "Você precisa de um pouco de saldo para a taxa de rede.",
+      failed: "Não foi possível ativar. Tente de novo.",
+    },
     streakCard: {
       days: "dias seguidos",
       freezeHint: "Um congelador cobre um dia que você não puder jogar e mantém sua sequência viva. Dá para guardar até 2.",
@@ -1603,7 +2096,7 @@ const STRINGS: Record<Locale, Dict> = {
       repaired: "Sequência recuperada!",
       notRepairable: "Essa sequência não pode mais ser recuperada.",
       needCoins: "Suas moedas não são suficientes. Consiga mais na loja.",
-      otherDevice: "Sua conta está em uso em outro aparelho. Compre moedas aqui para ativá-lo.",
+      otherDevice: "Sua conta está ativa em outro aparelho. Ative aqui com uma confirmação.",
     },
     footer: "Frontle · Jogo diário de geografia · Feito na Colômbia",
     footerDisclaimer: "O Frontle é operado de forma independente e não é afiliado à Opera nem ao MiniPay.",
@@ -1647,7 +2140,7 @@ const STRINGS: Record<Locale, Dict> = {
     },
     chooseLevel: "Escolha o nível",
     tabs: { jugar: "Início", modos: "Modos", ranking: "Ranking", perfil: "Perfil" },
-    hub: { closings: "Fechamento dos rankings", dailyRanking: "Ranking diário", weeklyLeague: "Liga semanal", modesTitle: "Modos de jogo", modesSub: "Regiões, bandeiras, contornos e prática", learnTitle: "Aprenda a jogar" },
+    hub: { featured: "Destaques", rushRules: "10 bandeiras · 10 segundos cada", rushNext: "Próxima janela", closings: "Fechamento dos rankings", dailyRanking: "Ranking diário", weeklyLeague: "Liga semanal", modesTitle: "Modos de jogo", modesSub: "Regiões, bandeiras, contornos e prática", learnTitle: "Aprenda a jogar" },
     challenge: { skipIntro: "Toque para começar já", hintLetter: "Uma letra", hintLetterMore: "Outra letra", hintNext: "Próxima silhueta", hintAll: "Todas as silhuetas", letterTitle: "Próximo país" },
     profileGuest: "Convidado",
     profileConnected: "Conectado",
@@ -1660,6 +2153,8 @@ const STRINGS: Record<Locale, Dict> = {
     deposit: "Adicionar dinheiro",
     addressCopied: "Endereço copiado!",
     language: "Idioma",
+    myCountry: "Meu país",
+    countryAuto: "Automático",
     audio: "Áudio",
     music: "Música",
     effects: "Efeitos",
@@ -1677,6 +2172,100 @@ const STRINGS: Record<Locale, Dict> = {
     practiceHint: "Dica (grátis)",
     practiceNextRound: "Outra rodada",
     practiceExit: "Sair da prática",
+    duels: {
+      title: "Duelos",
+      cardSub: (n) => (n > 0 ? `${n} ${n === 1 ? "pendente" : "pendentes"}` : "1 contra 1"),
+      intro: "Desafie outro jogador no mesmo desafio. Vence quem usar menos países; se empatar, o mais rápido.",
+      tabPending: "Pendentes",
+      tabNew: "Desafiar",
+      tabHistory: "Histórico",
+      noWallet: "Para jogar duelos você precisa da sua conta: abra o Frontle no MiniPay ou entre com seu e-mail.",
+      identity: "Não conseguimos confirmar sua conta neste dispositivo.",
+      loadError: "Não foi possível carregar. Verifique sua conexão.",
+      retry: "Tentar de novo",
+      emptyPending: "Você não tem duelos pendentes. Desafie alguém!",
+      emptyHistory: "Você ainda não terminou nenhum duelo.",
+      from: (name) => `${name} desafiou você`,
+      aPlayer: "Um jogador",
+      expiresIn: (t) => `Vence em ${t}`,
+      waitingFor: (name) => (name ? `Esperando ${name}` : "Esperando rival"),
+      play: "Jogar",
+      resume: "Continuar",
+      haveCode: "Tem um código?",
+      codePlaceholder: "Código de 6 letras",
+      join: "Entrar",
+      codeErrors: {
+        bad_code: "Esse código não existe.",
+        expired: "Esse duelo já venceu.",
+        taken: "Outro jogador já aceitou esse duelo.",
+        own_duel: "Esse duelo é seu: compartilhe com um amigo.",
+      },
+      pickRival: "Escolha seu rival",
+      searchPlaceholder: "Busque pelo apelido",
+      recentPlayers: "Jogadores recentes",
+      noPlayers: "Ninguém encontrado com esse apelido.",
+      anyone: "Qualquer pessoa com o código",
+      anyoneSub: "Compartilhe no WhatsApp ou onde quiser",
+      level: "Nível",
+      start: "Começar duelo",
+      hintPenalty: (s) => `Cada dica soma ${s} s ao seu tempo.`,
+      penalty: (n, s) => `${n} ${n === 1 ? "dica" : "dicas"}: +${n * s} s`,
+      mark: (n, t) => `${n} ${n === 1 ? "país" : "países"} · ${t}`,
+      target: (name, m) => `Marca de ${name}: ${m}`,
+      sentTitle: "Duelo enviado!",
+      sentTo: (name) => `${name} vai ver nos Duelos. Tem 24 h.`,
+      sentOpen: "Compartilhe para alguém aceitar. Vence em 24 h.",
+      codeLabel: "Código do duelo",
+      share: "Compartilhar duelo",
+      copy: "Copiar",
+      copied: "Copiado",
+      shareFailed: "Não foi possível compartilhar. Copie o código ou o link.",
+      shareMessage: ({ mark, level, code, link, auto }) =>
+        `⚔️ *Te desafio para um duelo no Frontle!*
+
+🗺️ Nível: ${level}
+🏁 Minha marca: ${mark}
+Consegue me vencer? 😏
+
+🔑 Código: *${code}*
+
+` +
+        (auto ? `👉 Aceite aqui: ${link}` : `👉 Abra o Frontle: ${link}
+Em Modos → Duelos digite o código.`),
+      copyInvite: "Copiar convite",
+      inviteCopied: "Convite copiado! Cole no WhatsApp ou onde quiser.",
+      previewLabel: "Sua mensagem vai ficar assim",
+      resultWin: "Você venceu",
+      resultLose: "Você perdeu",
+      resultTie: "Empate",
+      waiting: "Aguardando…",
+      noPlay: "Não jogou",
+      winnerTag: "Vence",
+      countriesWord: (n) => (n === 1 ? "país" : "países"),
+      hintsShort: (n) => `${n} ${n === 1 ? "dica" : "dicas"}`,
+      summaryTitle: "Resumo do duelo",
+      playedOn: (d) => `Jogado em ${d}`,
+      close: "Fechar",
+      win: "Você venceu o duelo!",
+      lose: "Desta vez seu rival venceu",
+      tie: "Empate!",
+      expired: "Venceu",
+      you: "Você",
+      rival: "Rival",
+      rematch: "Revanche",
+      back: "Voltar aos Duelos",
+      record: (w, l, name) => `Você ${w} – ${l} ${name}`,
+      askName: "Coloque seu nome para seus rivais saberem quem os venceu.",
+      setName: "Colocar nome",
+      practiceCta: "Desafie um amigo",
+      genericError: "Algo deu errado. Tente de novo.",
+      tooMany: "Você já fez seus 3 duelos de hoje. Volte amanhã.",
+      leftToday: (left, max) => `Restam ${left} de ${max} duelos hoje`,
+      noneLeft: "Você já fez seus duelos de hoje. Amanhã tem mais.",
+      xpRule: (w, l, t) => `Vencer: +${w} XP · Perder: +${l} XP · Empate: +${t} XP (até 3 duelos com XP por dia)`,
+      xpGained: (xp) => `+${xp} XP`,
+      noXp: "Este duelo não deu XP: você já tinha o limite do dia ou já tinha ganhado XP contra este rival hoje.",
+    },
     region: {
       challengeOfDay: "Desafio do dia",
       timerStarts: "O cronômetro começa ao tocar em Jogar",
@@ -1705,7 +2294,7 @@ const STRINGS: Record<Locale, Dict> = {
       zoomIn: "Aproximar", zoomOut: "Afastar", recenter: "Reenquadrar", settings: "Ajustes",
     },
     name: { title: "Escolha seu nome!", sub: "É assim que você aparece no ranking (em vez da sua carteira).", save: "Salvar", skip: "Usar minha carteira" },
-    walletSheet: { title: "💰 Sua carteira", connectedAs: "Conectado como", signIn: "👤 Entrar", signOut: "Sair da conta", signOutHint: "Você poderá entrar de novo com outro e-mail." },
+    walletSheet: { title: "💰 Sua carteira", connectedAs: "Conectado como", signIn: "👤 Entrar", signOut: "Sair da conta", signOutHint: "Você poderá entrar de novo com outro e-mail.", needDaily: "Para jogar o desafio diário você precisa de uma conta: assim sua partida conta para o ranking e o prêmio do dia.", practiceInstead: "Praticar enquanto isso", needDailyShort: "Para jogar o desafio você precisa de uma conta" },
     settingsSheet: { title: "⚙️ Ajustes", language: "Idioma", theme: "Tema", themes: { default: "Clássico", premium: "Premium" } },
     bordyMenu: {
       open: "Abrir o menu do Bordy", title: "Como posso ajudar?", sub: "Sou o Bordy, seu guia",
@@ -1731,6 +2320,39 @@ const STRINGS: Record<Locale, Dict> = {
       wrong: "Não é esse, continue tentando!",
       correct: (n) => `Correto! Era ${n} 🎉`,
       levelNextRound: "Vale para a próxima rodada",
+    },
+    rush: {
+      title: "Flag Rush", sub: "10 bandeiras · uma partida a cada 8 horas",
+      rules: "10 bandeiras, 10 segundos cada. Você joga uma vez por janela e contam suas 2 melhores partidas do dia.",
+      windows: "Janelas de hoje",
+      windowState: { jugada: "jogada", abierta: "aberta", pendiente: "mais tarde", pasada: "passou" },
+      xpToday: (x, max) => `XP de hoje: ${x} de ${max}`,
+      play: "Jogar", resume: "Continuar partida",
+      playedTitle: "Você já jogou esta janela",
+      nextIn: (w) => `Próxima janela em ${w}`,
+      lessThanMinute: "menos de 1 min",
+      progress: (n, total) => `Bandeira ${n} de ${total}`,
+      secondsLeft: (sec) => `${sec} s`,
+      timeUp: "Acabou o tempo!",
+      right: "Boa!",
+      wasIt: (n) => `Era ${n}`,
+      score: (c, total) => `${c} de ${total}`,
+      gained: (x) => `+${x} XP para a liga`,
+      noXp: "Com 5 acertos você já ganha XP.",
+      capped: "Você já tem o máximo de XP de hoje no Flag Rush.",
+      sanctioned: "Esta conta está em revisão: a partida conta, mas não soma XP.",
+      practice: "Praticar sem XP", practiceTag: "Prática · sem XP", practiceAgain: "Outra prática",
+      practiceNote: "As práticas não somam XP nem usam a janela.",
+      back: "Voltar aos modos",
+      loading: "Preparando as bandeiras…",
+      errNoPlayer: "Conecte sua carteira para jogar Flag Rush e ganhar XP. Enquanto isso, você pode praticar.",
+      errIdentity: "Sua conta está ativa em outro aparelho. Ative aqui com uma confirmação.",
+      errImage: "A bandeira não carregou.",
+      errNetwork: "Sem conexão com o servidor.",
+      retry: "Tentar de novo",
+      mockBadge: "Simulador",
+      leaveWarning: "Se você sair da tela ou bloquear o celular com uma bandeira à vista, essa bandeira conta como erro.",
+      leftFail: "Você saiu com uma bandeira na tela: conta como erro.",
     },
     comingSoon: "em breve",
     home: { titlePre: "Conecte o", titleWord: "mundo", streak: "sequência", level: (n) => `⚡ Nível ${n}`, milestone: (n) => `Sequência de ${n} dias! Continue assim 🔥`, pendingToday: "Desafio de hoje pendente" },
@@ -1982,6 +2604,22 @@ const STRINGS: Record<Locale, Dict> = {
       colRank: "Rang",
       colPoints: "Points",
     },
+    videoCode: {
+      title: "Code vidéo",
+      sub: (n) => `Trouve le code dans nos vidéos YouTube et gagne ${n} 🪙 gratuites. Un code par jour.`,
+      placeholder: "Ex. ANDES26",
+      claim: "Valider",
+      watch: "Voir les vidéos",
+      ok: (n) => `C'est fait ! +${n} 🪙`,
+      bad_code: "Ce code n'existe pas ou a expiré.",
+      used_code: "Tu as déjà utilisé ce code.",
+      already_today: "Tu as déjà utilisé un code aujourd'hui. Reviens demain.",
+      too_many: "Trop d'essais aujourd'hui. Réessaie demain.",
+      blocked: "Ce compte ne peut pas utiliser de codes pour l'instant.",
+      identity: "Impossible de vérifier cet appareil. Réessaie plus tard.",
+      no_player: "Joue une partie pour pouvoir utiliser des codes.",
+      network: "Pas de connexion. Réessaie.",
+    },
     coins: {
       shop: "Boutique de pièces",
       shopSub: "Indices et nouveaux essais pour la ligue",
@@ -2003,6 +2641,8 @@ const STRINGS: Record<Locale, Dict> = {
         crediting: "Ajout de vos pièces…",
       },
       stepNote: "Cela peut prendre jusqu'à une minute. Ne fermez pas l'application.",
+      otherDevice: "Vos pièces sont en sécurité, mais votre compte est actif sur un autre appareil. Activez-le ici avec une confirmation pour les utiliser.",
+      spendFailed: "Impossible d'utiliser vos pièces. Vérifiez votre connexion et réessayez.",
     },
     xpWin: {
       title: "XP gagné",
@@ -2011,7 +2651,7 @@ const STRINGS: Record<Locale, Dict> = {
       capped: "Vous avez gagné tout l'XP que ce mode donne aujourd'hui. Continuez à jouer pour vous entraîner : revenez demain pour plus d'XP.",
       rank: (pos, players) => `Vous êtes #${pos} sur ${players} dans la ligue`,
       total: (xp) => `${xp} XP cette semaine`,
-      needWallet: "Connectez votre portefeuille pour jouer la ligue hebdo.",
+      needWallet: "Connectez votre portefeuille pour gagner de l'XP et jouer la ligue hebdo.",
       close: "Continuer",
       weeklyLabel: "Ligue hebdo",
       dailyLabel: "Classement du jour",
@@ -2027,6 +2667,16 @@ const STRINGS: Record<Locale, Dict> = {
       paidXp: (coins, xp) => `Rejouer · ${coins} 🪙 · +${xp} XP`,
       paidXpLeft: (n) => (n === 1 ? "Il reste 1 partie payante avec XP aujourd'hui" : `Il reste ${n} parties payantes avec XP aujourd'hui`),
     },
+    identity: {
+      recover: "Activer cet appareil",
+      recovering: "Confirmation…",
+      done: "C'est fait : cet appareil est actif.",
+      hint: "C'est une confirmation de 0 USDT : vous ne payez que les frais de réseau.",
+      cancelled: "Annulé. Vous pouvez réessayer quand vous voulez.",
+      wrongWallet: "Ouvrez Frontle avec le même portefeuille que votre compte.",
+      noFunds: "Il vous faut un petit solde pour les frais de réseau.",
+      failed: "Impossible d'activer. Réessayez.",
+    },
     streakCard: {
       days: "jours d'affilée",
       freezeHint: "Un gel couvre un jour où vous ne pouvez pas jouer et garde votre série en vie. Vous pouvez en garder 2.",
@@ -2037,7 +2687,7 @@ const STRINGS: Record<Locale, Dict> = {
       repaired: "Série récupérée !",
       notRepairable: "Cette série ne peut plus être récupérée.",
       needCoins: "Vos pièces ne suffisent pas. Trouvez-en plus dans la boutique.",
-      otherDevice: "Votre compte est utilisé sur un autre appareil. Achetez des pièces ici pour l'activer.",
+      otherDevice: "Votre compte est actif sur un autre appareil. Activez-le ici avec une confirmation.",
     },
     footer: "Frontle · Jeu de géographie quotidien · Fait en Colombie",
     footerDisclaimer: "Frontle est exploité de manière indépendante et n'est pas affilié à Opera ni à MiniPay.",
@@ -2081,7 +2731,7 @@ const STRINGS: Record<Locale, Dict> = {
     },
     chooseLevel: "Choisir le niveau",
     tabs: { jugar: "Accueil", modos: "Modes", ranking: "Classement", perfil: "Profil" },
-    hub: { closings: "Clôture des classements", dailyRanking: "Classement du jour", weeklyLeague: "Ligue hebdo", modesTitle: "Modes de jeu", modesSub: "Régions, drapeaux, contours et entraînement", learnTitle: "Apprends à jouer" },
+    hub: { featured: "À la une", rushRules: "10 drapeaux · 10 secondes chacun", rushNext: "Prochaine fenêtre", closings: "Clôture des classements", dailyRanking: "Classement du jour", weeklyLeague: "Ligue hebdo", modesTitle: "Modes de jeu", modesSub: "Régions, drapeaux, contours et entraînement", learnTitle: "Apprends à jouer" },
     challenge: { skipIntro: "Touche pour commencer", hintLetter: "Une lettre", hintLetterMore: "Une autre lettre", hintNext: "Silhouette suivante", hintAll: "Toutes les silhouettes", letterTitle: "Pays suivant" },
     profileGuest: "Invité",
     profileConnected: "Connecté",
@@ -2094,6 +2744,8 @@ const STRINGS: Record<Locale, Dict> = {
     deposit: "Ajouter de l'argent",
     addressCopied: "Adresse copiée !",
     language: "Langue",
+    myCountry: "Mon pays",
+    countryAuto: "Automatique",
     audio: "Audio",
     music: "Musique",
     effects: "Effets",
@@ -2111,6 +2763,100 @@ const STRINGS: Record<Locale, Dict> = {
     practiceHint: "Indice (gratuit)",
     practiceNextRound: "Autre manche",
     practiceExit: "Quitter l'entraînement",
+    duels: {
+      title: "Duels",
+      cardSub: (n) => (n > 0 ? `${n} en attente` : "1 contre 1"),
+      intro: "Défiez un autre joueur sur le même défi. Le moins de pays gagne ; en cas d'égalité, le plus rapide.",
+      tabPending: "En attente",
+      tabNew: "Défier",
+      tabHistory: "Historique",
+      noWallet: "Il vous faut votre compte pour jouer en duel : ouvrez Frontle dans MiniPay ou connectez-vous avec votre e-mail.",
+      identity: "Impossible de confirmer votre compte sur cet appareil.",
+      loadError: "Chargement impossible. Vérifiez votre connexion.",
+      retry: "Réessayer",
+      emptyPending: "Aucun duel en attente. Défiez quelqu'un !",
+      emptyHistory: "Vous n'avez encore terminé aucun duel.",
+      from: (name) => `${name} vous a défié`,
+      aPlayer: "Un joueur",
+      expiresIn: (t) => `Expire dans ${t}`,
+      waitingFor: (name) => (name ? `En attente de ${name}` : "En attente d'un rival"),
+      play: "Jouer",
+      resume: "Continuer",
+      haveCode: "Vous avez un code ?",
+      codePlaceholder: "Code de 6 lettres",
+      join: "Entrer",
+      codeErrors: {
+        bad_code: "Ce code n'existe pas.",
+        expired: "Ce duel a expiré.",
+        taken: "Un autre joueur a déjà accepté ce duel.",
+        own_duel: "C'est votre duel : partagez-le avec un ami.",
+      },
+      pickRival: "Choisissez votre rival",
+      searchPlaceholder: "Chercher par pseudo",
+      recentPlayers: "Joueurs récents",
+      noPlayers: "Personne avec ce pseudo.",
+      anyone: "N'importe qui avec le code",
+      anyoneSub: "Partagez-le sur WhatsApp ou ailleurs",
+      level: "Niveau",
+      start: "Lancer le duel",
+      hintPenalty: (s) => `Chaque indice ajoute ${s} s à votre temps.`,
+      penalty: (n, s) => `${n} ${n === 1 ? "indice" : "indices"} : +${n * s} s`,
+      mark: (n, t) => `${n} pays · ${t}`,
+      target: (name, m) => `Score de ${name} : ${m}`,
+      sentTitle: "Duel envoyé !",
+      sentTo: (name) => `${name} le verra dans ses Duels. Il reste 24 h.`,
+      sentOpen: "Partagez-le pour que quelqu'un l'accepte. Il expire dans 24 h.",
+      codeLabel: "Code du duel",
+      share: "Partager le duel",
+      copy: "Copier",
+      copied: "Copié",
+      shareFailed: "Partage impossible. Copiez le code ou le lien.",
+      shareMessage: ({ mark, level, code, link, auto }) =>
+        `⚔️ *Je te défie en duel sur Frontle !*
+
+🗺️ Niveau : ${level}
+🏁 Mon score : ${mark}
+Tu peux me battre ? 😏
+
+🔑 Code : *${code}*
+
+` +
+        (auto ? `👉 Accepte ici : ${link}` : `👉 Ouvre Frontle : ${link}
+Dans Modes → Duels, saisis le code.`),
+      copyInvite: "Copier l'invitation",
+      inviteCopied: "Invitation copiée ! Colle-la dans WhatsApp ou où tu veux.",
+      previewLabel: "Ton message ressemblera à ceci",
+      resultWin: "Victoire",
+      resultLose: "Défaite",
+      resultTie: "Égalité",
+      waiting: "En attente…",
+      noPlay: "N'a pas joué",
+      winnerTag: "Gagne",
+      countriesWord: () => "pays",
+      hintsShort: (n) => `${n} ${n === 1 ? "indice" : "indices"}`,
+      summaryTitle: "Résumé du duel",
+      playedOn: (d) => `Joué le ${d}`,
+      close: "Fermer",
+      win: "Vous avez gagné le duel !",
+      lose: "Votre rival a gagné cette fois",
+      tie: "Égalité !",
+      expired: "Expiré",
+      you: "Vous",
+      rival: "Rival",
+      rematch: "Revanche",
+      back: "Retour aux Duels",
+      record: (w, l, name) => `Vous ${w} – ${l} ${name}`,
+      askName: "Ajoutez votre nom pour que vos rivaux sachent qui les a battus.",
+      setName: "Ajouter un nom",
+      practiceCta: "Défier un ami",
+      genericError: "Une erreur est survenue. Réessayez.",
+      tooMany: "Vous avez fait vos 3 duels du jour. Revenez demain.",
+      leftToday: (left, max) => `Il vous reste ${left} duel${left > 1 ? "s" : ""} sur ${max} aujourd'hui`,
+      noneLeft: "Vous avez fait vos duels du jour. D'autres demain.",
+      xpRule: (w, l, t) => `Victoire : +${w} XP · Défaite : +${l} XP · Égalité : +${t} XP (jusqu'à 3 duels avec XP par jour)`,
+      xpGained: (xp) => `+${xp} XP`,
+      noXp: "Ce duel n'a pas rapporté d'XP : vous aviez atteint la limite du jour ou déjà gagné de l'XP contre ce rival aujourd'hui.",
+    },
     region: {
       challengeOfDay: "Défi du jour",
       timerStarts: "Le chrono démarre en appuyant sur Jouer",
@@ -2139,7 +2885,7 @@ const STRINGS: Record<Locale, Dict> = {
       zoomIn: "Zoom avant", zoomOut: "Zoom arrière", recenter: "Recadrer", settings: "Réglages",
     },
     name: { title: "Choisis ton nom !", sub: "C'est ainsi que tu apparais dans le classement (au lieu de ton portefeuille).", save: "Enregistrer", skip: "Utiliser mon portefeuille" },
-    walletSheet: { title: "💰 Ton portefeuille", connectedAs: "Connecté en tant que", signIn: "👤 Se connecter", signOut: "Se déconnecter", signOutHint: "Tu pourras te reconnecter avec une autre adresse e-mail." },
+    walletSheet: { title: "💰 Ton portefeuille", connectedAs: "Connecté en tant que", signIn: "👤 Se connecter", signOut: "Se déconnecter", signOutHint: "Tu pourras te reconnecter avec une autre adresse e-mail.", needDaily: "Pour jouer au défi du jour, il te faut un compte : ta partie compte alors pour le classement et le prix du jour.", practiceInstead: "S'entraîner en attendant", needDailyShort: "Il te faut un compte pour jouer au défi" },
     settingsSheet: { title: "⚙️ Réglages", language: "Langue", theme: "Thème", themes: { default: "Classique", premium: "Premium" } },
     bordyMenu: {
       open: "Ouvrir le menu de Bordy", title: "Comment puis-je t'aider ?", sub: "Je suis Bordy, ton guide",
@@ -2165,6 +2911,39 @@ const STRINGS: Record<Locale, Dict> = {
       wrong: "Ce n'est pas ça, continue !",
       correct: (n) => `Correct ! C'était ${n} 🎉`,
       levelNextRound: "S'applique au tour suivant",
+    },
+    rush: {
+      title: "Flag Rush", sub: "10 drapeaux · une partie toutes les 8 heures",
+      rules: "10 drapeaux, 10 secondes chacun. Vous jouez une fois par créneau et vos 2 meilleures parties du jour comptent.",
+      windows: "Créneaux du jour",
+      windowState: { jugada: "jouée", abierta: "ouverte", pendiente: "plus tard", pasada: "passé" },
+      xpToday: (x, max) => `XP du jour : ${x} sur ${max}`,
+      play: "Jouer", resume: "Reprendre la partie",
+      playedTitle: "Vous avez déjà joué ce créneau",
+      nextIn: (w) => `Prochain créneau dans ${w}`,
+      lessThanMinute: "moins d'1 min",
+      progress: (n, total) => `Drapeau ${n} sur ${total}`,
+      secondsLeft: (sec) => `${sec} s`,
+      timeUp: "Temps écoulé !",
+      right: "Bien joué !",
+      wasIt: (n) => `C'était ${n}`,
+      score: (c, total) => `${c} sur ${total}`,
+      gained: (x) => `+${x} XP pour la ligue`,
+      noXp: "Avec 5 bonnes réponses, vous gagnez déjà de l'XP.",
+      capped: "Vous avez déjà le maximum d'XP du jour dans Flag Rush.",
+      sanctioned: "Ce compte est en cours de vérification : la partie compte, mais ne rapporte pas d'XP.",
+      practice: "S'entraîner sans XP", practiceTag: "Entraînement · sans XP", practiceAgain: "Encore un entraînement",
+      practiceNote: "Les entraînements ne rapportent pas d'XP et n'utilisent pas votre créneau.",
+      back: "Retour aux modes",
+      loading: "Préparation des drapeaux…",
+      errNoPlayer: "Connectez votre portefeuille pour jouer à Flag Rush et gagner de l'XP. En attendant, vous pouvez vous entraîner.",
+      errIdentity: "Votre compte est actif sur un autre appareil. Activez-le ici avec une confirmation.",
+      errImage: "Le drapeau n'a pas chargé.",
+      errNetwork: "Impossible de joindre le serveur.",
+      retry: "Réessayer",
+      mockBadge: "Simulateur",
+      leaveWarning: "Si vous quittez l'écran ou verrouillez votre téléphone pendant qu'un drapeau est affiché, ce drapeau compte comme une erreur.",
+      leftFail: "Vous êtes parti pendant qu'un drapeau était affiché : il compte comme une erreur.",
     },
     comingSoon: "bientôt",
     home: { titlePre: "Relie le", titleWord: "monde", streak: "série", level: (n) => `⚡ Niveau ${n}`, milestone: (n) => `Série de ${n} jours ! Continue 🔥`, pendingToday: "Défi du jour en attente" },

@@ -18,7 +18,11 @@ import {
   type Difficulty,
 } from "../lib/game";
 import { getCountry } from "../lib/countries";
-import { countryName, resolveLocalized, suggestLocalized, t, type Locale } from "../lib/i18n";
+import { countryName, resolveLocalized, suggestLocalized, type Locale } from "../lib/i18n";
+import type { ReactNode } from "react";
+import { useTr } from "../lib/useTr";
+import { useEstetica } from "../lib/estetica";
+import { Ico, BackChip } from "./icons/Icon3D";
 import { formatTime } from "../lib/ranking";
 import WorldMap from "./WorldMap";
 import ScoreCard from "./ScoreCard";
@@ -29,9 +33,10 @@ import Coachmarks from "./Coachmarks";
 import LevelSelect from "./LevelSelect";
 import { markModeCoachSeen, modeCoachSeen } from "../lib/onboarding";
 import { winMood, greenGuessMood } from "../lib/streakMood";
-import { awardPracticeSolve, beginXpRound, buyXpRound, freeRoundsLeft, paidXpRoundsLeft, ROUND_XP } from "../lib/xp";
+import { awardPracticeSolve, beginXpRound, buyXpRound, freeRoundsLeft, hasLeagueIdentity, paidXpRoundsLeft, ROUND_XP } from "../lib/xp";
 import { COIN_COSTS, spendCoins } from "../lib/coins";
 import CoinShop from "./CoinShop";
+import CoinSpendNotice, { routeSpendFailure, type SpendIssue } from "./CoinSpendNotice";
 import XpGainPopup, { useXpWin } from "./XpGainPopup";
 import GlobeLoader from "./GlobeLoader";
 import { SITE_HOST } from "../lib/site";
@@ -53,7 +58,7 @@ const CHIP: Record<Status, string> = {
 };
 
 export default function PracticeGame({
-  locale, onExit, reactBordy, coachSignal = 0, dailyStreak = 0,
+  locale, onExit, reactBordy, coachSignal = 0, dailyStreak = 0, onDuel,
 }: {
   locale: Locale; onExit: () => void;
   /** Bordy vive en page.tsx (FAB fijo, global); este modo solo le avisa qué sintió. */
@@ -62,8 +67,11 @@ export default function PracticeGame({
   coachSignal?: number;
   /** Racha de días jugados (lib/streak.ts): activa, cualquier victoria festeja "racha". */
   dailyStreak?: number;
+  /** Atajo a Duelos ("Reta a un amigo"): la entrada principal es el modo, en Jugar. */
+  onDuel?: () => void;
 }) {
-  const tr = t(locale);
+  const tr = useTr(locale);
+  const { nueva } = useEstetica();
   const [state, setState] = useState<PlayState | null>(null);
   const [input, setInput] = useState("");
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
@@ -82,11 +90,13 @@ export default function PracticeGame({
   const startRef = useRef(0);
   // Tienda de monedas: se abre cuando una pista no alcanza el saldo.
   const [shopOpen, setShopOpen] = useState(false);
+  // Gasto fallido que no es falta de saldo (otro dispositivo, red): se explica aparte.
+  const [spendIssue, setSpendIssue] = useState<SpendIssue | null>(null);
   async function paidHint(already: boolean, apply: () => void) {
     if (already) return;
     const r = await spendCoins("spend_hint", "practice");
     if (r === "ok") { apply(); reactBordy?.("pensando"); }
-    else setShopOpen(true);
+    else { const k = routeSpendFailure(r); if (k === "shop") setShopOpen(true); else setSpendIssue(k); }
   }
   // Aviso de XP + puesto en la liga al resolver.
   const { win, celebrate, close: closeWin } = useXpWin();
@@ -100,13 +110,13 @@ export default function PracticeGame({
     if (paidLeft > 0) {
       const b = await buyXpRound("practice");
       if (b === "ok" || b === "free") { newRound(); return; }
-      if (b === "insufficient") { setShopOpen(true); return; }
+      if (b === "insufficient" || b === "identity") { const k = routeSpendFailure(b); if (k === "shop") setShopOpen(true); else setSpendIssue(k); return; }
       refresh();
       return;
     }
     const r = await spendCoins("spend_attempt", "practice");
     if (r === "ok") newRound();
-    else setShopOpen(true);
+    else { const k = routeSpendFailure(r); if (k === "shop") setShopOpen(true); else setSpendIssue(k); }
   }
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -214,11 +224,11 @@ export default function PracticeGame({
     return (
       <div className="flex flex-col gap-5">
         <button onClick={onExit} className="flex items-center gap-2 text-sm text-neutral-300 active:scale-95 transition w-fit">
-          <span className="w-7 h-7 rounded-full bg-white/5 border border-lavender/25 flex items-center justify-center">←</span>
-          <span className="font-display font-semibold">🎓 {tr.practiceMode}</span>
+          <BackChip />
+          <span className="font-display font-semibold"><Ico name="cap" emoji="🎓" size={18} /> {tr.practiceMode}</span>
         </button>
         <section className="panel p-5 flex flex-col items-center gap-4 text-center">
-          <span className="text-5xl">🎓</span>
+          <span className="text-5xl"><Ico name="cap" emoji="🎓" size={64} className="ico-float" /></span>
           <div>
             <h2 className="font-display text-xl font-bold text-white">{tr.practiceMode}</h2>
             <p className="text-xs text-neutral-300 mt-0.5">{tr.practiceFree}</p>
@@ -246,11 +256,12 @@ export default function PracticeGame({
     <div className="flex flex-col gap-4">
       {/* volver + ayuda */}
       <CoinShop tr={tr} open={shopOpen} onClose={() => setShopOpen(false)} />
+      <CoinSpendNotice tr={tr} issue={spendIssue} onClose={() => setSpendIssue(null)} />
       <XpGainPopup tr={tr} win={win} onClose={closeWin} />
       <div className="flex items-center justify-between">
         <button onClick={onExit} className="flex items-center gap-2 text-sm text-neutral-300 active:scale-95 transition w-fit">
-          <span className="w-7 h-7 rounded-full bg-white/5 border border-lavender/25 flex items-center justify-center">←</span>
-          <span className="font-display font-semibold">🎓 {tr.practiceMode}</span>
+          <BackChip />
+          <span className="font-display font-semibold"><Ico name="cap" emoji="🎓" size={18} /> {tr.practiceMode}</span>
         </button>
         <button
           onClick={() => setCoach(true)}
@@ -297,7 +308,7 @@ export default function PracticeGame({
             ))}
           </div>
           {level !== roundLevel && !state.solved && (
-            <p className="text-[11px] text-neutral-400">↻ {tr.quiz.levelNextRound}</p>
+            <p className="text-[11px] text-neutral-400"><Ico name="retry" emoji="↻" size={12} /> {tr.quiz.levelNextRound}</p>
           )}
         </div>
       </section>
@@ -305,7 +316,7 @@ export default function PracticeGame({
       {!state.solved && (
         <p className="text-center -my-1">
           <span className="inline-block text-lg font-mono font-bold bg-surface/60 border border-lavender/20 rounded-full px-4 py-1 tabular-nums">
-            🕒 {formatTime(elapsedMs)}
+            <Ico name="clock" emoji="🕒" size={16} /> {formatTime(elapsedMs)}
           </span>
         </p>
       )}
@@ -324,7 +335,7 @@ export default function PracticeGame({
         />
         {coach && (
           <div className="absolute inset-0 rounded-2xl bg-panel flex items-center justify-center">
-            <span className="text-6xl opacity-30" aria-hidden>🌍</span>
+            <span className="text-6xl opacity-30" aria-hidden><Ico name="globe" emoji="🌍" size={72} /></span>
           </div>
         )}
       </div>
@@ -361,11 +372,19 @@ ${SITE_HOST}`}
           </div>
           <div className="flex flex-col gap-2 mt-4">
             <button onClick={() => void playAgain()} className="brutal-sm brutal-press rounded-xl bg-gold px-6 py-3 font-bold text-surface">
-              🔄 {freeLeft > 0 ? tr.practiceNextRound : paidLeft > 0 ? tr.replay.paidXp(COIN_COSTS.spend_attempt, ROUND_XP.practice) : tr.replay.paid(COIN_COSTS.spend_attempt)}
+              <Ico name="retry" emoji="🔄" size={18} /> {freeLeft > 0 ? tr.practiceNextRound : paidLeft > 0 ? tr.replay.paidXp(COIN_COSTS.spend_attempt, ROUND_XP.practice) : tr.replay.paid(COIN_COSTS.spend_attempt)}
             </button>
-            <p className="text-[11px] text-neutral-400">
-              {freeLeft > 0 ? tr.replay.freeLeft(freeLeft) : paidLeft > 0 ? tr.replay.paidXpLeft(paidLeft) : tr.replay.paidNote}
-            </p>
+            {/* Sin cuenta no hay rondas con XP: "te quedan 3 con XP" era falso. */}
+            {hasLeagueIdentity() && (
+              <p className="text-[11px] text-neutral-400">
+                {freeLeft > 0 ? tr.replay.freeLeft(freeLeft) : paidLeft > 0 ? tr.replay.paidXpLeft(paidLeft) : tr.replay.paidNote}
+              </p>
+            )}
+            {onDuel && (
+              <button onClick={onDuel} className="brutal-sm brutal-press rounded-xl bg-[#38bdf8] px-6 py-3 font-bold text-[#082f49]">
+                {nueva ? null : "⚔️ "}{tr.duels.practiceCta}
+              </button>
+            )}
             <button onClick={onExit} className="brutal-sm brutal-press rounded-xl bg-surface px-6 py-3 font-bold text-white">
               {tr.practiceExit}
             </button>
@@ -380,7 +399,7 @@ ${SITE_HOST}`}
               onChange={(e) => setInput(e.target.value)}
               placeholder={tr.placeholder}
               autoComplete="off"
-              className="flex-1 rounded-xl bg-base border border-lavender/30 px-4 py-3 text-base text-white outline-none focus:border-gold/70 transition"
+              className="est-input flex-1 rounded-xl bg-base border border-lavender/30 px-4 py-3 text-base text-white outline-none focus:border-gold/70 transition"
             />
             <button type="submit" className="brutal-sm brutal-press rounded-xl bg-gold px-5 py-3 font-bold text-surface">OK</button>
           </form>
@@ -403,13 +422,13 @@ ${SITE_HOST}`}
           )}
 
           {showInitial && hintCountry && (
-            <p className="text-center text-sm text-gold">💡 {tr.hintNextInitial(countryName(hintCountry, locale).charAt(0))}</p>
+            <p className="text-center text-sm text-gold"><Ico name="hint" emoji="💡" size={16} /> {tr.hintNextInitial(countryName(hintCountry, locale).charAt(0))}</p>
           )}
 
           {/* Pistas de la liga: se pagan con monedas (v2 §5.2). */}
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <PHintBtn onClick={() => void paidHint(showInitial, () => setShowInitial(true))} active={showInitial} label={`🔤 ${tr.hintInitial} · ${tr.coins.cost(3)}`} />
-            <PHintBtn onClick={() => void paidHint(showNextSil, () => setShowNextSil(true))} active={showNextSil} label={`👤 ${tr.hintSilhouetteNext} · ${tr.coins.cost(3)}`} />
+            <PHintBtn onClick={() => void paidHint(showInitial, () => setShowInitial(true))} active={showInitial} icon={<Ico name="letters" emoji="🔤" size={16} />} label={`${tr.hintInitial} · ${tr.coins.cost(3)}`} />
+            <PHintBtn onClick={() => void paidHint(showNextSil, () => setShowNextSil(true))} active={showNextSil} icon={<Ico name="silhouette" emoji="👤" size={16} />} label={`${tr.hintSilhouetteNext} · ${tr.coins.cost(3)}`} />
           </div>
           <p className="text-center text-xs text-neutral-400">{tr.practiceHint} · {tr.used(guessCount)}</p>
         </section>
@@ -439,14 +458,14 @@ function PChip({ name, raw, kind }: { name: string; raw: string; kind: Status })
 }
 
 // Botón de pista (gratis) — mismo trío que el reto diario.
-function PHintBtn({ onClick, active, label }: { onClick: () => void; active: boolean; label: string }) {
+function PHintBtn({ onClick, active, label, icon }: { onClick: () => void; active: boolean; label: string; icon: ReactNode }) {
   return (
     <button
       onClick={onClick}
       disabled={active}
       className="brutal-sm brutal-press rounded-lg bg-surface px-3 py-1.5 text-xs text-white disabled:opacity-50"
     >
-      {label} {active ? "✓" : ""}
+      {icon} {label} {active ? <Ico name="check" emoji="✓" size={13} /> : ""}
     </button>
   );
 }

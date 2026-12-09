@@ -36,6 +36,18 @@
 //       abrir y cerrar. Práctica manda {start, end, chain} y se revalida.
 //       Ver la migración 0025.
 //
+//   · {action:"duel_*", player, secret, …}
+//       Duelos 1 contra 1 (migración 0033). Ver duels.ts.
+//
+//   · {action:"claim_secret" | "recover_secret", …}
+//       Identidad del dispositivo (el secret de gasto). Ver identity.ts.
+//
+//   · {action:"video_code", player, secret, code} → {coins} | {error}
+//       Canje del código que sale en los videos de YouTube (migración 0037).
+//
+//   · {action:"rush_status" | "rush_start" | "rush_answer", …}
+//       Flag Rush: 10 banderas por ventana de 8 h (migración 0034). Ver rush.ts.
+//
 //  El reto sale de crypto.getRandomValues: ya no hay semilla pública con la
 //  que conocerlo de antemano. Ver _shared/engine.ts y la migración 0023.
 // ============================================================
@@ -45,6 +57,11 @@ import { createPublicClient, http, parseAbiItem, decodeEventLog } from "https://
 import { celo } from "https://esm.sh/viem@2.21.0/chains";
 import data from "../_shared/engine-data.json" with { type: "json" };
 import { makeEngine, LEVELS, type Level, type EngineData } from "../_shared/engine.ts";
+import { makeDuels } from "./duels.ts";
+import flagsData from "../_shared/flags-data.json" with { type: "json" };
+import type { Flag } from "./rush-core.ts";
+import { flagcdnImages, makeRush, supabaseStore } from "./rush.ts";
+import { makeIdentity, sha256Hex, type ProofTx } from "./identity.ts";
 
 const E = makeEngine(data as EngineData);
 
@@ -82,12 +99,17 @@ const XP_ROUNDS_PER_DAY = 200; // rondas abiertas por jugador y día (anti-spam)
 // Rondas pagadas con monedas que también dan XP, por modo y día, una vez
 // agotado el tope gratis (0028). Pasado esto se juega pagando, sin XP.
 const XP_PAID_ROUNDS = 3;
+// Monedas por canjear el código de un video (mismo valor que coin_shape, 0037).
+const VIDEO_CODE_COINS = 5;
 const transferEvent = parseAbiItem("event Transfer(address indexed from, address indexed to, uint256 value)");
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
+  // El navegador reusa el preflight del `start` para el `finish`: sin esto, el
+  // envío de la cadena pagaba un viaje de ida y vuelta extra con el reloj andando.
+  "Access-Control-Max-Age": "86400",
 };
 
 function json(body: unknown, status = 200): Response {
@@ -176,6 +198,8 @@ async function grantXp(player: string, day: number, events: { source: string; le
   return (data ?? []).reduce((s, r) => s + Number(r.xp), 0);
 }
 
+const handleDuel = makeDuels(supabase, E, rand);
+
 function isoDay(day: number): string {
   const s = String(day);
   return `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
@@ -196,7 +220,77 @@ async function grantDailyXp(player: string, day: number, level: Level, countries
   return grantXp(player, day, ev);
 }
 
+const handleRush = makeRush({
+  store: supabaseStore(supabase),
+  flags: (flagsData as { flags: Flag[] }).flags,
+  rand,
+  image: flagcdnImages(),
+});
+
+const handleIdentity = makeIdentity({
+  usdt: USDT,
+  treasury: TREASURY,
+  store: {
+    async secretHash(player) {
+      const { data, error } = await supabase.from("player_secrets").select("secret_hash").eq("player_id", player).maybeSingle();
+      if (error) throw error;
+      return (data?.secret_hash as string | undefined) ?? null;
+    },
+    async insertSecret(player, hash) {
+      const { error } = await supabase
+        .from("player_secrets")
+        .upsert({ player_id: player, secret_hash: hash }, { onConflict: "player_id", ignoreDuplicates: true });
+      if (error) throw error;
+    },
+    async setSecret(player, hash) {
+      const { error } = await supabase
+        .from("player_secrets")
+        .upsert({ player_id: player, secret_hash: hash, updated_at: new Date().toISOString() }, { onConflict: "player_id" });
+      if (error) throw error;
+    },
+    async claimsFromIp(ipHash, sinceIso) {
+      const { count, error } = await supabase
+        .from("secret_claims")
+        .select("*", { count: "exact", head: true })
+        .eq("ip_hash", ipHash)
+        .gte("created_at", sinceIso);
+      if (error) throw error;
+      return count ?? 0;
+    },
+    async logClaim(ipHash, player) {
+      const { error } = await supabase.from("secret_claims").insert({ ip_hash: ipHash, player_id: player });
+      if (error) throw error;
+    },
+    async useProof(tx, player) {
+      const { error } = await supabase.from("secret_proofs").insert({ tx, player_id: player });
+      if (!error) return true;
+      if (String(error.code) === "23505") return false;
+      throw error;
+    },
+  },
+  async readTx(hash): Promise<ProofTx | null> {
+    try {
+      const h = hash as `0x${string}`;
+      const [tx, receipt] = await Promise.all([chain.getTransaction({ hash: h }), chain.getTransactionReceipt({ hash: h })]);
+      const block = await chain.getBlock({ blockNumber: receipt.blockNumber });
+      return { from: tx.from, to: tx.to ?? null, input: tx.input, success: receipt.status === "success", timestampS: Number(block.timestamp) };
+    } catch {
+      return null;
+    }
+  },
+});
+
+// IP del cliente, resumida: solo sirve para el tope de registros de secret.
+async function ipHashOf(req: Request): Promise<string> {
+  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || req.headers.get("cf-connecting-ip") || "unknown";
+  return (await sha256Hex(`frontle-ip:${ip}`)).slice(0, 32);
+}
+
 Deno.serve(async (req) => {
+  // El reloj del reto se para cuando LLEGA el envío, no cuando termina de
+  // procesarse: las consultas y la verificación de pagos de pistas (hasta
+  // varios segundos si el RPC va lento) no son tiempo del jugador.
+  const arrivedMs = Date.now();
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
     const body = await req.json().catch(() => ({}));
@@ -287,7 +381,7 @@ Deno.serve(async (req) => {
         seenTx.add(tx);
         if (!(await verifyPayment(tx, s.player_id, HINT_MIN_PRICE, startedMs / 1000 - 5))) pausedMs += ms;
       }
-      const timeMs = Date.now() - startedMs - pausedMs - introMs(s.day);
+      const timeMs = arrivedMs - startedMs - pausedMs - introMs(s.day);
       if (timeMs < MIN_TIME_MS) return json({ ok: false, error: "too_fast" }, 422);
 
       // Cerrar primero (si dos cierres llegan a la vez, solo uno escribe).
@@ -420,6 +514,29 @@ Deno.serve(async (req) => {
       }
       return json({ ok: true, xp: 0, remaining: 0 });
     }
+
+    if (action === "video_code") {
+      // Código de un video de YouTube → 5 🪙. Todas las reglas (una vez por
+      // código, una por día, tope de fallos, sanciones) viven en la función
+      // SQL claim_video_code de la migración 0037; aquí solo se traduce.
+      const { data: status, error: vErr } = await supabase.rpc("claim_video_code", {
+        p_player: String(body.player ?? "").toLowerCase(),
+        p_secret: String(body.secret ?? ""),
+        p_code: String(body.code ?? "").slice(0, 40),
+      });
+      if (vErr) throw vErr;
+      if (status === "ok") return json({ ok: true, coins: VIDEO_CODE_COINS });
+      return json({ ok: false, error: String(status) }, status === "identity" ? 403 : 422);
+    }
+
+    const identity = await handleIdentity(action, body, await ipHashOf(req));
+    if (identity) return json(identity.body, identity.status);
+
+    const rush = await handleRush(action, body);
+    if (rush) return json(rush.body, rush.status);
+
+    const duel = await handleDuel(action, body);
+    if (duel) return json(duel.body, duel.status);
 
     return json({ ok: false, error: "bad_action" }, 400);
   } catch (err) {
