@@ -373,6 +373,8 @@ type Dict = {
   deposit: string;
   addressCopied: string;
   language: string;
+  myCountry: string;
+  countryAuto: string;
   audio: string;
   music: string;
   effects: string;
@@ -967,6 +969,8 @@ const STRINGS: Record<Locale, Dict> = {
     deposit: "Agregar dinero",
     addressCopied: "¡Dirección copiada!",
     language: "Idioma",
+    myCountry: "Mi país",
+    countryAuto: "Automático",
     audio: "Audio",
     music: "Música",
     effects: "Efectos",
@@ -1556,6 +1560,8 @@ En Modos → Duelos escribe el código.`),
     deposit: "Add Cash",
     addressCopied: "Address copied!",
     language: "Language",
+    myCountry: "My country",
+    countryAuto: "Automatic",
     audio: "Audio",
     music: "Music",
     effects: "Effects",
@@ -2147,6 +2153,8 @@ Go to Modes → Duels and enter the code.`),
     deposit: "Adicionar dinheiro",
     addressCopied: "Endereço copiado!",
     language: "Idioma",
+    myCountry: "Meu país",
+    countryAuto: "Automático",
     audio: "Áudio",
     music: "Música",
     effects: "Efeitos",
@@ -2736,6 +2744,8 @@ Em Modos → Duelos digite o código.`),
     deposit: "Ajouter de l'argent",
     addressCopied: "Adresse copiée !",
     language: "Langue",
+    myCountry: "Mon pays",
+    countryAuto: "Automatique",
     audio: "Audio",
     music: "Musique",
     effects: "Effets",

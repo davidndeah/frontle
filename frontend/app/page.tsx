@@ -23,6 +23,7 @@ import {
   savedLocale,
   localeForCountry,
   countryName,
+  regionName,
   resolveLocalized,
   suggestLocalized,
   t,
@@ -34,6 +35,7 @@ import {
 import { hasMiniPayPhone } from "./lib/phone";
 import { isServerDay, startServerGame, finishServerGame, type Pause } from "./lib/serverGame";
 import { DUEL_XP, listDuels, takeDuelCodeFromUrl } from "./lib/duels";
+import { resolvePlayerCountry, saveCountry, savedCountry, PICKABLE_CODES } from "./lib/playerCountry";
 import { getDailyBoard, EMPTY_BOARD, getMyLevelsOn, getNameStatus, type NameStatus, submitScore, getIpCountry, shortId, formatTime, getMyWinDays, getMyScore, getAlias, setAlias, getNamesFor, getMyDailyStanding, type ScoreEntry, type DailyStanding, type DailyBoard } from "./lib/ranking";
 import { isMiniPay, ADD_CASH_URL } from "./lib/minipay";
 import { SUPPORT_MAILTO, SUPPORT_TELEGRAM_URL, SUPPORT_X_URL } from "./lib/support";
@@ -243,7 +245,11 @@ export default function Frontle() {
   const [mpChecked, setMpChecked] = useState(false);
 
   // Ranking
+  // País del jugador (bandera del perfil y de sus marcas): el elegido a mano
+  // o, si no, el detectado (IP corregida con la zona horaria, ver playerCountry).
   const [ipCountry, setIpCountry] = useState("");
+  const rawIpRef = useRef("");
+  const [countryManual, setCountryManual] = useState(false);
   // Top del día + mi puesto + total, resuelto en la base (daily_board).
   const [board, setBoard] = useState<DailyBoard>(EMPTY_BOARD);
   // Arranca en true: al montar ya hay una consulta en curso, y sin esto la
@@ -893,7 +899,10 @@ export default function Frontle() {
   // inyectado y el SDK sería más de un megabyte de código muerto.
   const privyActive = PRIVY_ENABLED && mpChecked && !inMiniPay;
   useEffect(() => {
-    getIpCountry().then((cc) => {
+    setCountryManual(!!savedCountry());
+    getIpCountry().then((ip) => {
+      rawIpRef.current = ip;
+      const cc = resolvePlayerCountry(ip);
       setIpCountry(cc);
       // Idioma por REGIÓN: el país de conexión decide el idioma cuando el
       // usuario no eligió uno a mano (orden: manual → geo → navegador → en).
@@ -2351,6 +2360,23 @@ export default function Frontle() {
             {(prizes.length > 0 || claimedRows.length > 0 || weeklyPrizes.length > 0 || weeklyClaimed.length > 0) && (
               <PrizesCard tr={tr} prizes={prizes} claimed={claimedRows} weekly={weeklyPrizes} weeklyClaimed={weeklyClaimed} claimingKey={claimingKey} notice={claimNotice} justClaimed={justClaimed} onClaim={handleClaim} onClaimWeekly={handleClaimWeekly} panel={panel} fmt={fmt} />
             )}
+            {/* Mi país: la detección por IP falla dentro de MiniPay (proxies de
+                Opera), así que el jugador puede fijar su bandera a mano. */}
+            <section className="panel p-4 flex items-center justify-between gap-3">
+              <span className="text-sm text-neutral-100 flex items-center gap-2">
+                {ipCountry ? <Flag code={ipCountry} size={18} /> : <span>🏳️</span>}{tr.myCountry}
+              </span>
+              <CountrySelect
+                value={countryManual ? ipCountry : ""}
+                autoLabel={`${tr.countryAuto}${!countryManual && ipCountry ? ` · ${regionName(ipCountry, locale)}` : ""}`}
+                locale={locale}
+                onChange={(code) => {
+                  saveCountry(code);
+                  setCountryManual(!!code);
+                  setIpCountry(code || resolvePlayerCountry(rawIpRef.current));
+                }}
+              />
+            </section>
             {/* Ajuste de idioma (además del selector rápido del header) */}
             <section className="panel p-4 flex items-center justify-between gap-3">
               <span className="text-sm text-neutral-100 flex items-center gap-2">
@@ -3604,6 +3630,28 @@ function LanguageSelect({ locale, onChange, compact }: { locale: Locale; onChang
         ))}
       </select>
     </div>
+  );
+}
+
+// Selector de país: todos los del juego, ordenados por su nombre en el idioma
+// actual (Intl.DisplayNames, nunca traducidos a mano). "" = automático.
+function CountrySelect({ value, autoLabel, locale, onChange }: { value: string; autoLabel: string; locale: Locale; onChange: (code: string) => void }) {
+  const options = useMemo(
+    () => PICKABLE_CODES.map((c) => ({ c, n: regionName(c, locale) })).sort((a, b) => a.n.localeCompare(b.n, locale)),
+    [locale],
+  );
+  return (
+    <select
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      aria-label="Country"
+      className="appearance-none min-w-0 max-w-[55%] truncate rounded-md border border-lavender/25 bg-surface/70 px-3 py-1.5 text-xs font-semibold text-white outline-none focus:border-gold/50"
+    >
+      <option value="" style={{ background: "var(--surface)", color: "#fff" }}>{autoLabel}</option>
+      {options.map(({ c, n }) => (
+        <option key={c} value={c} style={{ background: "var(--surface)", color: "#fff" }}>{n}</option>
+      ))}
+    </select>
   );
 }
 
