@@ -9,6 +9,8 @@
 // ============================================================
 
 export const SEASON_KEY = "frontle_navidad"; // "on" | "off" | ausente (= por fecha)
+export const SPLASH_KEY = "frontle_splash_navidad";
+export const SPLASH_MS = 2000;
 
 // Mes 11 = diciembre (0-indexado). Del 1-dic al 10-ene, ambos incluidos.
 export function inNavidadWindow(d = new Date()): boolean {
@@ -21,7 +23,9 @@ export const SEASON_INIT_SCRIPT =
   `try{var q=new URLSearchParams(location.search).get('navidad');` +
   `if(q==='1')localStorage.setItem('${SEASON_KEY}','on');else if(q==='0')localStorage.setItem('${SEASON_KEY}','off');` +
   `var p=localStorage.getItem('${SEASON_KEY}'),d=new Date(),w=d.getMonth()===11||(d.getMonth()===0&&d.getDate()<=10);` +
-  `if(p==='on'||(p!=='off'&&w))document.documentElement.dataset.season='navidad'}catch(e){}`;
+  `if(p==='on'||(p!=='off'&&w)){document.documentElement.dataset.season='navidad';` +
+  // Splash de 2 s: una vez por sesión (SplashNavidad marca la sesión al verse).
+  `if(!sessionStorage.getItem('${SPLASH_KEY}'))document.documentElement.dataset.splash='1'}}catch(e){}`;
 
 export function isNavidad(): boolean {
   try {

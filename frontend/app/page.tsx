@@ -36,6 +36,7 @@ import { hasMiniPayPhone } from "./lib/phone";
 import { isServerDay, startServerGame, finishServerGame, type Pause } from "./lib/serverGame";
 import { DUEL_XP, listDuels, takeDuelCodeFromUrl } from "./lib/duels";
 import Nieve from "./components/Nieve";
+import SplashNavidad from "./components/SplashNavidad";
 import { setNavidad, inNavidadWindow } from "./lib/season";
 import { useNavidad } from "./lib/useNavidad";
 import { resolvePlayerCountry, saveCountry, savedCountry, PICKABLE_CODES } from "./lib/playerCountry";
@@ -1668,6 +1669,8 @@ export default function Frontle() {
     <main className="relative min-h-dvh bg-ambient text-white flex flex-col items-center overflow-hidden">
       {/* Modo navidad (1-dic → 10-ene): nieve detrás del contenido. */}
       <Nieve />
+      {/* Splash de 2 s al entrar (solo en temporada, una vez por sesión). */}
+      <SplashNavidad greeting={tr.navidad.splash} />
       {/* Privy: provider + puente de la wallet embebida + oyente del login.
           Sin UI, cargado aparte, y nunca dentro de MiniPay. */}
       {privyActive && (

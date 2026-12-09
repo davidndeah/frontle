@@ -374,7 +374,7 @@ type Dict = {
   addressCopied: string;
   language: string;
   myCountry: string;
-  navidad: { greeting: string; toggle: string; hint: string };
+  navidad: { greeting: string; toggle: string; hint: string; splash: string };
   countryAuto: string;
   audio: string;
   music: string;
@@ -971,7 +971,7 @@ const STRINGS: Record<Locale, Dict> = {
     addressCopied: "¡Dirección copiada!",
     language: "Idioma",
     myCountry: "Mi país",
-    navidad: { greeting: "¡Felices fiestas! 🎄 Frontle se viste de Navidad hasta el 10 de enero. ¿Jugamos el reto de hoy?", toggle: "Modo navidad", hint: "Nieve y gorro de Bordy hasta el 10 de enero." },
+    navidad: { greeting: "¡Felices fiestas! 🎄 Frontle se viste de Navidad hasta el 10 de enero. ¿Jugamos el reto de hoy?", splash: "¡Felices fiestas! 🎄", toggle: "Modo navidad", hint: "Nieve y gorro de Bordy hasta el 10 de enero." },
     countryAuto: "Automático",
     audio: "Audio",
     music: "Música",
@@ -1563,7 +1563,7 @@ En Modos → Duelos escribe el código.`),
     addressCopied: "Address copied!",
     language: "Language",
     myCountry: "My country",
-    navidad: { greeting: "Happy holidays! 🎄 Frontle is dressed up for Christmas until January 10. Ready for today's challenge?", toggle: "Christmas mode", hint: "Snow and Bordy's hat until January 10." },
+    navidad: { greeting: "Happy holidays! 🎄 Frontle is dressed up for Christmas until January 10. Ready for today's challenge?", splash: "Happy holidays! 🎄", toggle: "Christmas mode", hint: "Snow and Bordy's hat until January 10." },
     countryAuto: "Automatic",
     audio: "Audio",
     music: "Music",
@@ -2157,7 +2157,7 @@ Go to Modes → Duels and enter the code.`),
     addressCopied: "Endereço copiado!",
     language: "Idioma",
     myCountry: "Meu país",
-    navidad: { greeting: "Boas festas! 🎄 O Frontle está vestido de Natal até 10 de janeiro. Bora jogar o desafio de hoje?", toggle: "Modo Natal", hint: "Neve e gorro do Bordy até 10 de janeiro." },
+    navidad: { greeting: "Boas festas! 🎄 O Frontle está vestido de Natal até 10 de janeiro. Bora jogar o desafio de hoje?", splash: "Boas festas! 🎄", toggle: "Modo Natal", hint: "Neve e gorro do Bordy até 10 de janeiro." },
     countryAuto: "Automático",
     audio: "Áudio",
     music: "Música",
@@ -2749,7 +2749,7 @@ Em Modos → Duelos digite o código.`),
     addressCopied: "Adresse copiée !",
     language: "Langue",
     myCountry: "Mon pays",
-    navidad: { greeting: "Joyeuses fêtes ! 🎄 Frontle se met à l'heure de Noël jusqu'au 10 janvier. On joue le défi du jour ?", toggle: "Mode Noël", hint: "Neige et bonnet de Bordy jusqu'au 10 janvier." },
+    navidad: { greeting: "Joyeuses fêtes ! 🎄 Frontle se met à l'heure de Noël jusqu'au 10 janvier. On joue le défi du jour ?", splash: "Joyeuses fêtes ! 🎄", toggle: "Mode Noël", hint: "Neige et bonnet de Bordy jusqu'au 10 janvier." },
     countryAuto: "Automatique",
     audio: "Audio",
     music: "Musique",
