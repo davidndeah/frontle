@@ -35,6 +35,9 @@ import {
 import { hasMiniPayPhone } from "./lib/phone";
 import { isServerDay, startServerGame, finishServerGame, type Pause } from "./lib/serverGame";
 import { DUEL_XP, listDuels, takeDuelCodeFromUrl } from "./lib/duels";
+import Nieve from "./components/Nieve";
+import { setNavidad, inNavidadWindow } from "./lib/season";
+import { useNavidad } from "./lib/useNavidad";
 import { resolvePlayerCountry, saveCountry, savedCountry, PICKABLE_CODES } from "./lib/playerCountry";
 import { getDailyBoard, EMPTY_BOARD, getMyLevelsOn, getNameStatus, type NameStatus, submitScore, getIpCountry, shortId, formatTime, getMyWinDays, getMyScore, getAlias, setAlias, getNamesFor, getMyDailyStanding, type ScoreEntry, type DailyStanding, type DailyBoard } from "./lib/ranking";
 import { isMiniPay, ADD_CASH_URL } from "./lib/minipay";
@@ -250,6 +253,7 @@ export default function Frontle() {
   const [ipCountry, setIpCountry] = useState("");
   const rawIpRef = useRef("");
   const [countryManual, setCountryManual] = useState(false);
+  const navidad = useNavidad();
   // Top del día + mi puesto + total, resuelto en la base (daily_board).
   const [board, setBoard] = useState<DailyBoard>(EMPTY_BOARD);
   // Arranca en true: al montar ya hay una consulta en curso, y sin esto la
@@ -1662,6 +1666,8 @@ export default function Frontle() {
 
   return (
     <main className="relative min-h-dvh bg-ambient text-white flex flex-col items-center overflow-hidden">
+      {/* Modo navidad (1-dic → 10-ene): nieve detrás del contenido. */}
+      <Nieve />
       {/* Privy: provider + puente de la wallet embebida + oyente del login.
           Sin UI, cargado aparte, y nunca dentro de MiniPay. */}
       {privyActive && (
@@ -1790,7 +1796,7 @@ export default function Frontle() {
               >
                 {daysPlayed === 0
                   ? tr.homeIntro.whatIs
-                  : streak > 0 ? tr.dailyHero.bordyStreak(streak) : bordyQuip}
+                  : streak > 0 ? tr.dailyHero.bordyStreak(streak) : navidad ? tr.navidad.greeting : bordyQuip}
               </button>
             </div>
 
@@ -2377,6 +2383,14 @@ export default function Frontle() {
                 }}
               />
             </section>
+            {/* Modo navidad: se apaga solo el 11-ene; aquí, para quien no lo quiera.
+                Fuera de la temporada el interruptor ni aparece. */}
+            {inNavidadWindow() && (
+            <section className="panel p-4 flex flex-col gap-1">
+              <AudioToggle label={tr.navidad.toggle} icon="🎄" on={navidad} onToggle={() => setNavidad(!navidad)} />
+              <p className="text-[11px] text-neutral-400">{tr.navidad.hint}</p>
+            </section>
+            )}
             {/* Ajuste de idioma (además del selector rápido del header) */}
             <section className="panel p-4 flex items-center justify-between gap-3">
               <span className="text-sm text-neutral-100 flex items-center gap-2">
@@ -4144,7 +4158,9 @@ function WinCard({
 
   // Piezas de confeti del gradiente prisma: dispersión determinista por índice
   // (nada aleatorio en render — consistencia SSR/cliente).
-  const PRISM = ["#c084fc", "#a855f7", "#ffffff", "#fcff52"];
+  // En modo navidad el confeti va en rojo, blanco, verde y oro.
+  const navidad = useNavidad();
+  const PRISM = navidad ? ["#ef4444", "#ffffff", "#22c55e", "#fcff52"] : ["#c084fc", "#a855f7", "#ffffff", "#fcff52"];
   const pieces = confetti && perfect ? Array.from({ length: 14 }, (_, i) => i) : [];
 
   return (

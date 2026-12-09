@@ -1483,3 +1483,57 @@ body {
 #game-timer { scroll-margin-top: calc(78px + env(safe-area-inset-top, 0px)); }
 /* La pastilla de la prueba de estética no estorba mientras se escribe. */
 :root[data-escribiendo] .est-pill { display: none; }
+
+/* ============================================================
+   Modo navidad (1-dic → 10-ene, lib/season.ts). Solo re-tiñe los halos del
+   fondo y el prisma de las celebraciones: el violeta de la marca y los
+   colores semánticos del juego (semáforo, origen/destino) no se tocan.
+   ============================================================ */
+:root[data-season="navidad"] {
+  --glow-a: rgba(220, 38, 38, 0.22);   /* rojo navidad arriba */
+  --glow-b: rgba(34, 197, 94, 0.14);   /* verde pino al lado */
+  --prism-grad: linear-gradient(100deg, #f87171 0%, #ef4444 26%, #ffffff 50%, #4ade80 76%, #fcff52 100%);
+}
+
+.nieve {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.copo {
+  position: absolute;
+  top: -12px;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.6);
+  animation: copo-cae var(--dur) linear var(--delay) infinite;
+  will-change: transform;
+}
+@keyframes copo-cae {
+  0%   { transform: translate3d(0, 0, 0); }
+  50%  { transform: translate3d(var(--drift), 55vh, 0); }
+  100% { transform: translate3d(0, 110vh, 0); }
+}
+
+/* Gorro de Papá Noel sobre Bordy (mismo lienzo 1280x1520 que el birrete). */
+.br-gorro { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.br-pompon { transform-origin: 1050px 305px; transform-box: view-box; animation: br-pompon 2.6s ease-in-out infinite; }
+@keyframes br-pompon {
+  0%, 100% { transform: rotate(-6deg); }
+  50%      { transform: rotate(7deg); }
+}
+
+/* Saludo de temporada en Inicio */
+.saludo-navidad {
+  background: linear-gradient(100deg, rgba(220, 38, 38, 0.22), rgba(34, 197, 94, 0.18));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nieve { display: none; }
+  .br-pompon { animation: none; }
+}
