@@ -107,6 +107,9 @@ const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
+  // El navegador reusa el preflight del `start` para el `finish`: sin esto, el
+  // envío de la cadena pagaba un viaje de ida y vuelta extra con el reloj andando.
+  "Access-Control-Max-Age": "86400",
 };
 
 function json(body: unknown, status = 200): Response {
@@ -284,6 +287,10 @@ async function ipHashOf(req: Request): Promise<string> {
 }
 
 Deno.serve(async (req) => {
+  // El reloj del reto se para cuando LLEGA el envío, no cuando termina de
+  // procesarse: las consultas y la verificación de pagos de pistas (hasta
+  // varios segundos si el RPC va lento) no son tiempo del jugador.
+  const arrivedMs = Date.now();
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
     const body = await req.json().catch(() => ({}));
@@ -374,7 +381,7 @@ Deno.serve(async (req) => {
         seenTx.add(tx);
         if (!(await verifyPayment(tx, s.player_id, HINT_MIN_PRICE, startedMs / 1000 - 5))) pausedMs += ms;
       }
-      const timeMs = Date.now() - startedMs - pausedMs - introMs(s.day);
+      const timeMs = arrivedMs - startedMs - pausedMs - introMs(s.day);
       if (timeMs < MIN_TIME_MS) return json({ ok: false, error: "too_fast" }, 422);
 
       // Cerrar primero (si dos cierres llegan a la vez, solo uno escribe).
