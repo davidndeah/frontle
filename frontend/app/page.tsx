@@ -37,6 +37,7 @@ import { isServerDay, startServerGame, finishServerGame, type Pause } from "./li
 import { DUEL_XP, listDuels, takeDuelCodeFromUrl } from "./lib/duels";
 import Nieve from "./components/Nieve";
 import SplashNavidad from "./components/SplashNavidad";
+import GraciasPopup, { graciasSeen } from "./components/GraciasPopup";
 import { setNavidad, inNavidadWindow } from "./lib/season";
 import { useNavidad } from "./lib/useNavidad";
 import { resolvePlayerCountry, saveCountry, savedCountry, PICKABLE_CODES } from "./lib/playerCountry";
@@ -289,6 +290,8 @@ export default function Frontle() {
   // (la ref guarda para qué wallet ya salió), no en cada recarga de premios.
   const [prizePopupOpen, setPrizePopupOpen] = useState(false);
   const prizePopupShownFor = useRef<string | null>(null);
+  // Popup de agradecimiento por los 8.000 jugadores (una vez por dispositivo).
+  const [graciasOpen, setGraciasOpen] = useState(false);
   // Ganadores del último día cerrado + sus nombres de perfil, para el Ranking.
   const [cycle, setCycle] = useState<LastCycle | null>(null);
   const [winnerNames, setWinnerNames] = useState<Record<string, string>>({});
@@ -1143,6 +1146,22 @@ export default function Frontle() {
     prizePopupShownFor.current = myId;
     setPrizePopupOpen(true);
   }, [myId, started, bonus, prizes.length, weeklyPrizes.length]);
+
+  // Agradecimiento por los 8.000 jugadores: una sola vez, solo a quien ya
+  // conoce el juego (tutorial visto), en Inicio y sin nada más encima. Espera
+  // unos segundos para no pisar el splash ni el popup de premios, y si en ese
+  // rato se abre otra cosa, se deja para la próxima vez que esté libre.
+  const libreParaGracias =
+    tab === "jugar" && !started && !intro && !overlay && !coaching && !bonus &&
+    !prizePopupOpen && !nameModal && !phoneModal && !shopOpen && !walletOpen &&
+    !settingsOpen && !bordyMenu && !levelGate && !modeOpen && !regionMode &&
+    !quizMode && !rushOn && !practiceOn && !duelOn && !duelArrival && claimingKey === null;
+  useEffect(() => {
+    if (!libreParaGracias || graciasSeen() || !coachSeen()) return;
+    const id = setTimeout(() => setGraciasOpen(true), 3000);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [libreParaGracias]);
 
   // El Ranking también lee `claimed` del contrato: mismo parche que en Perfil.
   const cycleView = useMemo(() => {
@@ -2890,6 +2909,9 @@ export default function Frontle() {
           })()}
         </Sheet>
       )}
+
+      {/* Agradecimiento por los 8.000 jugadores + redes (una sola vez). */}
+      {graciasOpen && <GraciasPopup tr={tr} onClose={() => setGraciasOpen(false)} />}
 
       {/* Reclamo de premio en curso. Va aquí, fuera de las pestañas, porque es
           la única transacción que se lanza desde Perfil y antes solo cambiaba
