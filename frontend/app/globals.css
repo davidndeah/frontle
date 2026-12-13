@@ -710,6 +710,24 @@ body {
   animation: tab-dot-pulse 2s ease-in-out infinite;
   pointer-events: none;
 }
+/* Globo con número en la pestaña Modos: duelos que te esperan. */
+.tab-count {
+  position: absolute;
+  top: 5px;
+  left: calc(50% + 7px);
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 9999px;
+  background: var(--gold);
+  color: var(--surface);
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 17px;
+  text-align: center;
+  box-shadow: 0 0 6px rgba(252, 255, 82, 0.6);
+  pointer-events: none;
+}
 .tab-streak {
   position: absolute;
   top: 4px;

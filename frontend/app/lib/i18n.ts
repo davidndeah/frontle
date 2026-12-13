@@ -375,6 +375,8 @@ type Dict = {
   language: string;
   myCountry: string;
   navidad: { greeting: string; toggle: string; hint: string; splash: string };
+  // Popup de agradecimiento (una vez): comunidad + redes.
+  gracias: { title: string; body: string; prizes: string; follow: string; x: string; youtube: string; close: string };
   countryAuto: string;
   audio: string;
   music: string;
@@ -393,6 +395,12 @@ type Dict = {
   duels: {
     title: string;
     cardSub: (pending: number) => string;
+    /** Aviso en Inicio: alguien te retó (name null = alias desconocido). */
+    inboxTitle: (name: string | null, n: number) => string;
+    inboxSub: string;
+    inboxCta: string;
+    /** Lector de pantalla: globo de la pestaña Modos. */
+    inboxTab: (n: number) => string;
     intro: string;
     tabPending: string;
     tabNew: string;
@@ -972,6 +980,7 @@ const STRINGS: Record<Locale, Dict> = {
     language: "Idioma",
     myCountry: "Mi país",
     navidad: { greeting: "¡Felices fiestas! 🎄 Frontle se viste de Navidad hasta el 10 de enero. ¿Jugamos el reto de hoy?", splash: "¡Felices fiestas! 🎄", toggle: "Modo navidad", hint: "Nieve y gorro de Bordy hasta el 10 de enero." },
+    gracias: { title: "¡Gracias por ser parte de Frontle! 💚", body: "Ya somos más de 8.000 jugadores recorriendo el mapa contigo. Gracias por jugar cada día.", prizes: "🏆 Y seguimos entregando premios todas las semanas.", follow: "Síguenos para enterarte de retos, premios y códigos:", x: "Síguenos en X", youtube: "Míranos en YouTube", close: "¡A jugar!" },
     countryAuto: "Automático",
     audio: "Audio",
     music: "Música",
@@ -993,6 +1002,10 @@ const STRINGS: Record<Locale, Dict> = {
     duels: {
       title: "Duelos",
       cardSub: (n) => (n > 0 ? `${n} ${n === 1 ? "pendiente" : "pendientes"}` : "1 contra 1"),
+      inboxTitle: (name, n) => (n > 1 ? `Tienes ${n} duelos esperándote` : `${name ?? "Alguien"} te retó a un duelo`),
+      inboxSub: "Tienes 24 h para responder",
+      inboxCta: "Jugar",
+      inboxTab: (n) => `${n} ${n === 1 ? "duelo pendiente" : "duelos pendientes"}`,
       intro: "Reta a otro jugador al mismo reto. Gana quien use menos países; si empatan, el más rápido.",
       tabPending: "Pendientes",
       tabNew: "Retar",
@@ -1564,6 +1577,7 @@ En Modos → Duelos escribe el código.`),
     language: "Language",
     myCountry: "My country",
     navidad: { greeting: "Happy holidays! 🎄 Frontle is dressed up for Christmas until January 10. Ready for today's challenge?", splash: "Happy holidays! 🎄", toggle: "Christmas mode", hint: "Snow and Bordy's hat until January 10." },
+    gracias: { title: "Thanks for being part of Frontle! 💚", body: "We are now more than 8,000 players exploring the map with you. Thanks for playing every day.", prizes: "🏆 And we keep handing out prizes every week.", follow: "Follow us for challenges, prizes and codes:", x: "Follow us on X", youtube: "Watch us on YouTube", close: "Let's play!" },
     countryAuto: "Automatic",
     audio: "Audio",
     music: "Music",
@@ -1585,6 +1599,10 @@ En Modos → Duelos escribe el código.`),
     duels: {
       title: "Duels",
       cardSub: (n) => (n > 0 ? `${n} pending` : "1 vs 1"),
+      inboxTitle: (name, n) => (n > 1 ? `${n} duels are waiting for you` : `${name ?? "Someone"} challenged you to a duel`),
+      inboxSub: "You have 24 h to answer",
+      inboxCta: "Play",
+      inboxTab: (n) => `${n} pending ${n === 1 ? "duel" : "duels"}`,
       intro: "Challenge another player to the same puzzle. Fewest countries wins; on a tie, the fastest.",
       tabPending: "Pending",
       tabNew: "Challenge",
@@ -2158,6 +2176,7 @@ Go to Modes → Duels and enter the code.`),
     language: "Idioma",
     myCountry: "Meu país",
     navidad: { greeting: "Boas festas! 🎄 O Frontle está vestido de Natal até 10 de janeiro. Bora jogar o desafio de hoje?", splash: "Boas festas! 🎄", toggle: "Modo Natal", hint: "Neve e gorro do Bordy até 10 de janeiro." },
+    gracias: { title: "Obrigado por fazer parte do Frontle! 💚", body: "Já somos mais de 8.000 jogadores explorando o mapa com você. Obrigado por jogar todo dia.", prizes: "🏆 E seguimos entregando prêmios toda semana.", follow: "Siga a gente para saber de desafios, prêmios e códigos:", x: "Siga no X", youtube: "Assista no YouTube", close: "Bora jogar!" },
     countryAuto: "Automático",
     audio: "Áudio",
     music: "Música",
@@ -2179,6 +2198,10 @@ Go to Modes → Duels and enter the code.`),
     duels: {
       title: "Duelos",
       cardSub: (n) => (n > 0 ? `${n} ${n === 1 ? "pendente" : "pendentes"}` : "1 contra 1"),
+      inboxTitle: (name, n) => (n > 1 ? `${n} duelos esperando por você` : `${name ?? "Alguém"} te desafiou para um duelo`),
+      inboxSub: "Você tem 24 h para responder",
+      inboxCta: "Jogar",
+      inboxTab: (n) => `${n} ${n === 1 ? "duelo pendente" : "duelos pendentes"}`,
       intro: "Desafie outro jogador no mesmo desafio. Vence quem usar menos países; se empatar, o mais rápido.",
       tabPending: "Pendentes",
       tabNew: "Desafiar",
@@ -2750,6 +2773,7 @@ Em Modos → Duelos digite o código.`),
     language: "Langue",
     myCountry: "Mon pays",
     navidad: { greeting: "Joyeuses fêtes ! 🎄 Frontle se met à l'heure de Noël jusqu'au 10 janvier. On joue le défi du jour ?", splash: "Joyeuses fêtes ! 🎄", toggle: "Mode Noël", hint: "Neige et bonnet de Bordy jusqu'au 10 janvier." },
+    gracias: { title: "Merci de faire partie de Frontle ! 💚", body: "Nous sommes déjà plus de 8 000 joueurs à parcourir la carte avec toi. Merci de jouer chaque jour.", prizes: "🏆 Et nous continuons de remettre des prix chaque semaine.", follow: "Suis-nous pour les défis, les prix et les codes :", x: "Suis-nous sur X", youtube: "Regarde-nous sur YouTube", close: "On joue !" },
     countryAuto: "Automatique",
     audio: "Audio",
     music: "Musique",
@@ -2771,6 +2795,10 @@ Em Modos → Duelos digite o código.`),
     duels: {
       title: "Duels",
       cardSub: (n) => (n > 0 ? `${n} en attente` : "1 contre 1"),
+      inboxTitle: (name, n) => (n > 1 ? `${n} duels vous attendent` : `${name ?? "Quelqu'un"} vous a défié en duel`),
+      inboxSub: "Vous avez 24 h pour répondre",
+      inboxCta: "Jouer",
+      inboxTab: (n) => `${n} ${n === 1 ? "duel en attente" : "duels en attente"}`,
       intro: "Défiez un autre joueur sur le même défi. Le moins de pays gagne ; en cas d'égalité, le plus rapide.",
       tabPending: "En attente",
       tabNew: "Défier",
