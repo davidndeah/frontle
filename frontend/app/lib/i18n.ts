@@ -395,6 +395,12 @@ type Dict = {
   duels: {
     title: string;
     cardSub: (pending: number) => string;
+    /** Aviso en Inicio: alguien te retó (name null = alias desconocido). */
+    inboxTitle: (name: string | null, n: number) => string;
+    inboxSub: string;
+    inboxCta: string;
+    /** Lector de pantalla: globo de la pestaña Modos. */
+    inboxTab: (n: number) => string;
     intro: string;
     tabPending: string;
     tabNew: string;
@@ -996,6 +1002,10 @@ const STRINGS: Record<Locale, Dict> = {
     duels: {
       title: "Duelos",
       cardSub: (n) => (n > 0 ? `${n} ${n === 1 ? "pendiente" : "pendientes"}` : "1 contra 1"),
+      inboxTitle: (name, n) => (n > 1 ? `Tienes ${n} duelos esperándote` : `${name ?? "Alguien"} te retó a un duelo`),
+      inboxSub: "Tienes 24 h para responder",
+      inboxCta: "Jugar",
+      inboxTab: (n) => `${n} ${n === 1 ? "duelo pendiente" : "duelos pendientes"}`,
       intro: "Reta a otro jugador al mismo reto. Gana quien use menos países; si empatan, el más rápido.",
       tabPending: "Pendientes",
       tabNew: "Retar",
@@ -1589,6 +1599,10 @@ En Modos → Duelos escribe el código.`),
     duels: {
       title: "Duels",
       cardSub: (n) => (n > 0 ? `${n} pending` : "1 vs 1"),
+      inboxTitle: (name, n) => (n > 1 ? `${n} duels are waiting for you` : `${name ?? "Someone"} challenged you to a duel`),
+      inboxSub: "You have 24 h to answer",
+      inboxCta: "Play",
+      inboxTab: (n) => `${n} pending ${n === 1 ? "duel" : "duels"}`,
       intro: "Challenge another player to the same puzzle. Fewest countries wins; on a tie, the fastest.",
       tabPending: "Pending",
       tabNew: "Challenge",
@@ -2184,6 +2198,10 @@ Go to Modes → Duels and enter the code.`),
     duels: {
       title: "Duelos",
       cardSub: (n) => (n > 0 ? `${n} ${n === 1 ? "pendente" : "pendentes"}` : "1 contra 1"),
+      inboxTitle: (name, n) => (n > 1 ? `${n} duelos esperando por você` : `${name ?? "Alguém"} te desafiou para um duelo`),
+      inboxSub: "Você tem 24 h para responder",
+      inboxCta: "Jogar",
+      inboxTab: (n) => `${n} ${n === 1 ? "duelo pendente" : "duelos pendentes"}`,
       intro: "Desafie outro jogador no mesmo desafio. Vence quem usar menos países; se empatar, o mais rápido.",
       tabPending: "Pendentes",
       tabNew: "Desafiar",
@@ -2777,6 +2795,10 @@ Em Modos → Duelos digite o código.`),
     duels: {
       title: "Duels",
       cardSub: (n) => (n > 0 ? `${n} en attente` : "1 contre 1"),
+      inboxTitle: (name, n) => (n > 1 ? `${n} duels vous attendent` : `${name ?? "Quelqu'un"} vous a défié en duel`),
+      inboxSub: "Vous avez 24 h pour répondre",
+      inboxCta: "Jouer",
+      inboxTab: (n) => `${n} ${n === 1 ? "duel en attente" : "duels en attente"}`,
       intro: "Défiez un autre joueur sur le même défi. Le moins de pays gagne ; en cas d'égalité, le plus rapide.",
       tabPending: "En attente",
       tabNew: "Défier",

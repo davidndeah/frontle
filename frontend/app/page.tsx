@@ -359,6 +359,8 @@ export default function Frontle() {
   const [duelArrival, setDuelArrival] = useState(false);
   const duelArrivalRef = useRef(false);
   const [duelsPending, setDuelsPending] = useState(0);
+  // Quién te retó (el duelo pendiente más reciente), para el aviso de Inicio.
+  const [duelFrom, setDuelFrom] = useState<string | null>(null);
   // Señal para pedirle a un modo que reproduzca su recorrido (coachmarks).
   // Es un nonce: al incrementarlo, el componente del modo activo lo detecta y
   // muestra su tutorial. Lo dispara el menú de Bordy según el modo en curso.
@@ -802,15 +804,24 @@ export default function Frontle() {
     setDuelOn(true);
   }, []);
 
-  // Duelos pendientes, para el aviso en la ficha del modo.
+  // Duelos pendientes: aviso en Inicio, globo en la pestaña Modos y número
+  // en la ficha del modo. Se vuelve a pedir al regresar a la app (el reto
+  // pudo llegar mientras estaba en segundo plano).
   useEffect(() => {
     if (!myId || duelOn) return;
     let alive = true;
     bindXpIdentity(myId); // este efecto corre antes que el que liga la identidad
-    listDuels().then((r) => {
-      if (alive && r.ok) setDuelsPending(r.data.duels.filter((d) => d.role === "rival" && (d.status === "open" || d.status === "started")).length);
-    });
-    return () => { alive = false; };
+    const load = () =>
+      listDuels().then((r) => {
+        if (!alive || !r.ok) return;
+        const mine = r.data.duels.filter((d) => d.role === "rival" && (d.status === "open" || d.status === "started"));
+        setDuelsPending(mine.length);
+        setDuelFrom(mine[0]?.opponentName ?? null); // listDuels ya viene del más nuevo al más viejo
+      });
+    void load();
+    const onVisible = () => { if (document.visibilityState === "visible") void load(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { alive = false; document.removeEventListener("visibilitychange", onVisible); };
   }, [myId, duelOn]);
 
   // Reset de desarrollo: /?reset=1 limpia la partida del día y el tutorial
@@ -1861,6 +1872,24 @@ export default function Frontle() {
             hasta pulsar Jugar. Mockup: docs/design/home-v4.html. */}
         {!started && (
           <div className="est-stagger flex flex-col gap-3">
+            {/* Te retaron a un duelo: el aviso va arriba de todo, porque Inicio
+                es por donde entra casi todo el mundo (y Flag Rush se abre desde
+                aquí sin pasar por la lista de Modos). Abre Duelos en Pendientes. */}
+            {duelsPending > 0 && (
+              <button
+                onClick={() => { setTab("modos"); setDuelOn(true); }}
+                className="brutal brutal-press rounded-2xl bg-surface overflow-hidden flex items-stretch text-left"
+              >
+                <span className="w-[64px] shrink-0 flex items-center justify-center text-3xl" style={{ background: "linear-gradient(160deg, #3b1d5e, #1e0f33)" }} aria-hidden>
+                  ⚔️
+                </span>
+                <span className="flex-1 min-w-0 flex flex-col justify-center gap-0.5 px-3 py-2.5">
+                  <span className="font-display font-bold text-white text-sm leading-tight">{tr.duels.inboxTitle(duelFrom, duelsPending)}</span>
+                  <span className="text-[11px] text-neutral-300">{tr.duels.inboxSub}</span>
+                </span>
+                <span className="self-center mr-3 shrink-0 rounded-xl bg-gold px-3 py-1.5 text-xs font-black text-surface">{tr.duels.inboxCta}</span>
+              </button>
+            )}
             {/* Zona destacada: el reto del día y Flag Rush, los dos modos que
                 más se juegan. Apilados o en carrusel según la prueba. */}
             <FeaturedZone label={tr.hub.featured} mode={destacado} slideLabels={[tr.daily, tr.rush.title]}>
@@ -2801,7 +2830,7 @@ export default function Frontle() {
           </p>
         </div>
       )}
-      {!typing && <TabBar tr={tr} tab={tab} onTab={setTab} playPending={!state.solved} streak={streak} />}
+      {!typing && <TabBar tr={tr} tab={tab} onTab={setTab} playPending={!state.solved} duelsPending={duelsPending} streak={streak} />}
 
       {/* Overlays pre-juego */}
       {overlay === "full" && (
@@ -3183,12 +3212,14 @@ function TabBar({
   tab,
   onTab,
   playPending,
+  duelsPending,
   streak,
 }: {
   tr: ReturnType<typeof t>;
   tab: Tab;
   onTab: (t: Tab) => void;
   playPending: boolean;
+  duelsPending: number;
   streak: number;
 }) {
   const { nueva } = useEstetica();
@@ -3238,6 +3269,11 @@ function TabBar({
                 <span aria-hidden className="tab-dot" />
                 <span className="sr-only">{tr.home.pendingToday}</span>
               </>
+            )}
+            {it.id === "modos" && duelsPending > 0 && (
+              <span className="tab-count" aria-label={tr.duels.inboxTab(duelsPending)}>
+                {duelsPending > 9 ? "9+" : duelsPending}
+              </span>
             )}
             {it.id === "perfil" && streak >= 2 && (
               <span className="tab-streak" aria-label={`${streak} ${tr.home.streak}`}>
