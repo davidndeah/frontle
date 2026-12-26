@@ -377,6 +377,20 @@ type Dict = {
   navidad: { greeting: string; toggle: string; hint: string; splash: string };
   // Popup de agradecimiento (una vez): comunidad + redes.
   gracias: { title: string; body: string; prizes: string; follow: string; x: string; youtube: string; close: string };
+  // Bono de regreso (migración 0039) y el reto diario destacado para el nuevo.
+  retorno: {
+    tomorrowTitle: (n: number) => string;
+    tomorrowSub: string;
+    grantedTitle: (n: number) => string;
+    grantedSub: string;
+    heroNew: string;
+    heroNewHook: (n: number) => string;
+    heroReturn: (n: number) => string;
+    playFirst: string;
+    nudgeTitle: string;
+    nudgeSub: string;
+    nudgeCta: string;
+  };
   countryAuto: string;
   audio: string;
   music: string;
@@ -981,6 +995,19 @@ const STRINGS: Record<Locale, Dict> = {
     myCountry: "Mi país",
     navidad: { greeting: "¡Felices fiestas! 🎄 Frontle se viste de Navidad hasta el 10 de enero. ¿Jugamos el reto de hoy?", splash: "¡Felices fiestas! 🎄", toggle: "Modo navidad", hint: "Nieve y gorro de Bordy hasta el 10 de enero." },
     gracias: { title: "¡Gracias por ser parte de Frontle! 💚", body: "Ya somos más de 10.000 jugadores recorriendo el mapa contigo. Gracias por jugar cada día.", prizes: "🏆 Y seguimos entregando premios todas las semanas.", follow: "Síguenos para enterarte de retos, premios y códigos:", x: "Síguenos en X", youtube: "Míranos en YouTube", close: "¡A jugar!" },
+    retorno: {
+      tomorrowTitle: (n) => `🎁 Vuelve mañana y gana ${n} 🪙`,
+      tomorrowSub: "Juega el reto de mañana y las monedas son tuyas. Te esperamos.",
+      grantedTitle: (n) => `🎉 ¡+${n} 🪙 por volver!`,
+      grantedSub: "Gracias por regresar. Úsalas en pistas o reintentos.",
+      heroNew: "🎁 Tu primer reto · 1 minuto",
+      heroNewHook: (n) => `Juégalo hoy y vuelve mañana: +${n} 🪙 gratis`,
+      heroReturn: (n) => `🎁 Hoy ganas +${n} 🪙 por volver. ¡Juega el reto!`,
+      playFirst: "▶ Jugar mi primer reto",
+      nudgeTitle: "Aún no juegas el reto de hoy",
+      nudgeSub: "Es el único modo con premio cada día 🏆",
+      nudgeCta: "Jugar",
+    },
     countryAuto: "Automático",
     audio: "Audio",
     music: "Música",
@@ -1578,6 +1605,19 @@ En Modos → Duelos escribe el código.`),
     myCountry: "My country",
     navidad: { greeting: "Happy holidays! 🎄 Frontle is dressed up for Christmas until January 10. Ready for today's challenge?", splash: "Happy holidays! 🎄", toggle: "Christmas mode", hint: "Snow and Bordy's hat until January 10." },
     gracias: { title: "Thanks for being part of Frontle! 💚", body: "We are now more than 10,000 players exploring the map with you. Thanks for playing every day.", prizes: "🏆 And we keep handing out prizes every week.", follow: "Follow us for challenges, prizes and codes:", x: "Follow us on X", youtube: "Watch us on YouTube", close: "Let's play!" },
+    retorno: {
+      tomorrowTitle: (n) => `🎁 Come back tomorrow and get ${n} 🪙`,
+      tomorrowSub: "Play tomorrow's challenge and the coins are yours. See you then.",
+      grantedTitle: (n) => `🎉 +${n} 🪙 for coming back!`,
+      grantedSub: "Thanks for coming back. Use them on hints or retries.",
+      heroNew: "🎁 Your first challenge · 1 minute",
+      heroNewHook: (n) => `Play it today, come back tomorrow: +${n} 🪙 free`,
+      heroReturn: (n) => `🎁 Today you get +${n} 🪙 for coming back. Play the challenge!`,
+      playFirst: "▶ Play my first challenge",
+      nudgeTitle: "You haven't played today's challenge",
+      nudgeSub: "It's the only mode with a prize every day 🏆",
+      nudgeCta: "Play",
+    },
     countryAuto: "Automatic",
     audio: "Audio",
     music: "Music",
@@ -2177,6 +2217,19 @@ Go to Modes → Duels and enter the code.`),
     myCountry: "Meu país",
     navidad: { greeting: "Boas festas! 🎄 O Frontle está vestido de Natal até 10 de janeiro. Bora jogar o desafio de hoje?", splash: "Boas festas! 🎄", toggle: "Modo Natal", hint: "Neve e gorro do Bordy até 10 de janeiro." },
     gracias: { title: "Obrigado por fazer parte do Frontle! 💚", body: "Já somos mais de 10.000 jogadores explorando o mapa com você. Obrigado por jogar todo dia.", prizes: "🏆 E seguimos entregando prêmios toda semana.", follow: "Siga a gente para saber de desafios, prêmios e códigos:", x: "Siga no X", youtube: "Assista no YouTube", close: "Bora jogar!" },
+    retorno: {
+      tomorrowTitle: (n) => `🎁 Volte amanhã e ganhe ${n} 🪙`,
+      tomorrowSub: "Jogue o desafio de amanhã e as moedas são suas. Te esperamos.",
+      grantedTitle: (n) => `🎉 +${n} 🪙 por voltar!`,
+      grantedSub: "Obrigado por voltar. Use em dicas ou novas tentativas.",
+      heroNew: "🎁 Seu primeiro desafio · 1 minuto",
+      heroNewHook: (n) => `Jogue hoje e volte amanhã: +${n} 🪙 grátis`,
+      heroReturn: (n) => `🎁 Hoje você ganha +${n} 🪙 por voltar. Jogue o desafio!`,
+      playFirst: "▶ Jogar meu primeiro desafio",
+      nudgeTitle: "Você ainda não jogou o desafio de hoje",
+      nudgeSub: "É o único modo com prêmio todo dia 🏆",
+      nudgeCta: "Jogar",
+    },
     countryAuto: "Automático",
     audio: "Áudio",
     music: "Música",
@@ -2774,6 +2827,19 @@ Em Modos → Duelos digite o código.`),
     myCountry: "Mon pays",
     navidad: { greeting: "Joyeuses fêtes ! 🎄 Frontle se met à l'heure de Noël jusqu'au 10 janvier. On joue le défi du jour ?", splash: "Joyeuses fêtes ! 🎄", toggle: "Mode Noël", hint: "Neige et bonnet de Bordy jusqu'au 10 janvier." },
     gracias: { title: "Merci de faire partie de Frontle ! 💚", body: "Nous sommes déjà plus de 10 000 joueurs à parcourir la carte avec toi. Merci de jouer chaque jour.", prizes: "🏆 Et nous continuons de remettre des prix chaque semaine.", follow: "Suis-nous pour les défis, les prix et les codes :", x: "Suis-nous sur X", youtube: "Regarde-nous sur YouTube", close: "On joue !" },
+    retorno: {
+      tomorrowTitle: (n) => `🎁 Reviens demain et gagne ${n} 🪙`,
+      tomorrowSub: "Joue le défi de demain et les pièces sont à toi. À demain !",
+      grantedTitle: (n) => `🎉 +${n} 🪙 pour ton retour !`,
+      grantedSub: "Merci d'être revenu. Utilise-les pour des indices ou des essais.",
+      heroNew: "🎁 Ton premier défi · 1 minute",
+      heroNewHook: (n) => `Joue-le aujourd'hui, reviens demain : +${n} 🪙 offertes`,
+      heroReturn: (n) => `🎁 Aujourd'hui tu gagnes +${n} 🪙 pour ton retour. Joue le défi !`,
+      playFirst: "▶ Jouer mon premier défi",
+      nudgeTitle: "Tu n'as pas encore joué le défi du jour",
+      nudgeSub: "C'est le seul mode avec un prix chaque jour 🏆",
+      nudgeCta: "Jouer",
+    },
     countryAuto: "Automatique",
     audio: "Audio",
     music: "Musique",

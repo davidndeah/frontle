@@ -33,7 +33,7 @@ import {
   type Locale,
 } from "./lib/i18n";
 import { hasMiniPayPhone } from "./lib/phone";
-import { isServerDay, startServerGame, finishServerGame, type Pause } from "./lib/serverGame";
+import { isServerDay, startServerGame, finishServerGame, RETURN_BONUS_COINS, type Pause, type ReturnBonus } from "./lib/serverGame";
 import { DUEL_XP, listDuels, takeDuelCodeFromUrl } from "./lib/duels";
 import Nieve from "./components/Nieve";
 import SplashNavidad from "./components/SplashNavidad";
@@ -41,7 +41,7 @@ import GraciasPopup, { graciasSeen } from "./components/GraciasPopup";
 import { setNavidad, inNavidadWindow } from "./lib/season";
 import { useNavidad } from "./lib/useNavidad";
 import { resolvePlayerCountry, saveCountry, savedCountry, PICKABLE_CODES } from "./lib/playerCountry";
-import { getDailyBoard, EMPTY_BOARD, getMyLevelsOn, getNameStatus, type NameStatus, submitScore, getIpCountry, shortId, formatTime, getMyWinDays, getMyScore, getAlias, setAlias, getNamesFor, getMyDailyStanding, type ScoreEntry, type DailyStanding, type DailyBoard } from "./lib/ranking";
+import { getDailyBoard, EMPTY_BOARD, getMyLevelsOn, getNameStatus, type NameStatus, submitScore, getIpCountry, shortId, formatTime, getMyWinDays, getMyScore, getAlias, setAlias, getNamesFor, getMyDailyStanding, getScoreDays, type ScoreEntry, type DailyStanding, type DailyBoard } from "./lib/ranking";
 import { isMiniPay, ADD_CASH_URL } from "./lib/minipay";
 import { SUPPORT_MAILTO, SUPPORT_TELEGRAM_URL, SUPPORT_X_URL } from "./lib/support";
 import { SITE_HOST } from "./lib/site";
@@ -87,7 +87,7 @@ import { syncStreak } from "./lib/streak";
 import { winMood, greenGuessMood } from "./lib/streakMood";
 // Pago real on-chain (viem → contrato FrontleGame en Celo). Devuelve true solo si se confirmó.
 import type { ClaimablePrize, ClaimResult, LastCycle, PayResult, WeeklyPrize } from "./lib/payments";
-import { onCoinsChanged } from "./lib/coinsBus";
+import { onCoinsChanged, notifyCoinsChanged } from "./lib/coinsBus";
 import { PRIVY_ENABLED, requestLogout } from "./lib/privy";
 import { EmailLoginButton } from "./components/PrivyLogin";
 import Sheet from "./components/Sheet";
@@ -292,6 +292,10 @@ export default function Frontle() {
   const prizePopupShownFor = useRef<string | null>(null);
   // Popup de agradecimiento por los 10.000 jugadores (una vez por dispositivo).
   const [graciasOpen, setGraciasOpen] = useState(false);
+  // Bono de regreso (0039): lo que respondió el servidor al cerrar el reto de
+  // hoy, y los días con marca del jugador (para anunciarlo en Inicio).
+  const [returnBonus, setReturnBonus] = useState<ReturnBonus>(null);
+  const [scoreDays, setScoreDays] = useState<number[] | null>(null);
   // Ganadores del último día cerrado + sus nombres de perfil, para el Ranking.
   const [cycle, setCycle] = useState<LastCycle | null>(null);
   const [winnerNames, setWinnerNames] = useState<Record<string, string>>({});
@@ -1174,6 +1178,21 @@ export default function Frontle() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [libreParaGracias]);
 
+  // Días con marca del jugador: decide qué anuncia Inicio. Primer reto →
+  // "juégalo hoy y vuelve mañana"; volvió al día siguiente → "hoy ganas el
+  // bono". Sin dato del servidor, el primer reto se deduce del dispositivo.
+  useEffect(() => {
+    if (!myId) return;
+    let vivo = true;
+    void getScoreDays(myId).then((d) => vivo && d && setScoreDays(d));
+    return () => { vivo = false; };
+  }, [myId]);
+  const firstTimer = scoreDays ? scoreDays.length === 0 : daysPlayed === 0;
+  const returnToday =
+    !!scoreDays && scoreDays.length === 1 && scoreDays[0] === dateSeed(new Date(Date.now() - 86_400_000));
+  const playedToday =
+    state.solved || scoreDays?.[0] === day || (["easy", "medium", "hard"] as Difficulty[]).some((lv) => levelTouched(lv));
+
   // El Ranking también lee `claimed` del contrato: mismo parche que en Perfil.
   const cycleView = useMemo(() => {
     if (!cycle) return null;
@@ -1462,6 +1481,9 @@ export default function Frontle() {
       return finishServerGame(sessionRef.current, chain, pausesRef.current, ipCountry, alias || undefined, usedHintsRef.current).then((r) => {
         finishXpRef.current = r.ok ? r.xp : 0;
         if (r.ok) {
+          setReturnBonus(r.returnBonus);
+          if (r.returnBonus === "granted") notifyCoinsChanged();
+          void getScoreDays(addr).then((d) => d && setScoreDays(d));
           setElapsedMs(r.timeMs);
           try {
             const raw = localStorage.getItem(gameKey);
@@ -1502,6 +1524,7 @@ export default function Frontle() {
   const finishXpRef = useRef(0);
   async function closeDaily(score: number, timeMs: number, usedHints: boolean) {
     setWinStats({ loading: true, xp: 0, weekly: null, daily: null });
+    setReturnBonus(null);
     try {
       // El XP lo otorga el servidor al cerrar la partida (`finish`): aquí solo
       // se lee lo que devolvió (estrellas incluidas, calculadas con la cadena).
@@ -1892,9 +1915,16 @@ export default function Frontle() {
             )}
             {/* Zona destacada: el reto del día y Flag Rush, los dos modos que
                 más se juegan. Apilados o en carrusel según la prueba. */}
-            <FeaturedZone label={tr.hub.featured} mode={destacado} slideLabels={[tr.daily, tr.rush.title]}>
+            <FeaturedZone label={tr.hub.featured} mode={firstTimer ? "apilado" : destacado} slideLabels={firstTimer ? [tr.daily] : [tr.daily, tr.rush.title]}>
             {/* Héroe: violeta de marca sólido, neo-brutalista */}
-            <div className="brutal h-full rounded-2xl bg-[#6c2bd9] p-4 relative overflow-hidden">
+            <div className={`brutal h-full rounded-2xl bg-[#6c2bd9] p-4 relative overflow-hidden ${firstTimer || returnToday ? "reto-brillo" : ""}`}>
+              {/* Jugador nuevo o que vuelve al día siguiente: el reto se anuncia
+                  con su gancho (bono de regreso, 0039) antes que todo lo demás. */}
+              {(firstTimer || returnToday) && (
+                <p className="reto-cinta mb-2.5 inline-block rounded-lg bg-gold px-2.5 py-1 font-display text-[13px] font-black text-deep">
+                  {firstTimer ? tr.retorno.heroNew : tr.retorno.heroReturn(RETURN_BONUS_COINS)}
+                </p>
+              )}
               {/* Título + reloj: el reto del día es LA acción de esta pantalla,
                   así que el cierre va arriba, vivo, y no perdido en una fila. */}
               <div className="flex items-center justify-between gap-2">
@@ -1945,10 +1975,13 @@ export default function Frontle() {
               <button
                 onClick={openPregame}
                 disabled={starting}
-                className={`brutal brutal-press mt-3 w-full rounded-xl bg-gold py-3.5 font-display text-lg font-black text-deep ${starting ? "animate-pulse" : ""}`}
+                className={`brutal brutal-press mt-3 w-full rounded-xl bg-gold py-3.5 font-display text-lg font-black text-deep ${starting ? "animate-pulse" : ""} ${(firstTimer || returnToday) && !starting ? "reto-cta text-xl" : ""}`}
               >
-                {starting ? <Ico name="hourglass" emoji="⏳" size={24} className="ico-float" /> : tr.play}
+                {starting ? <Ico name="hourglass" emoji="⏳" size={24} className="ico-float" /> : firstTimer ? tr.retorno.playFirst : tr.play}
               </button>
+              {firstTimer && !starting && (
+                <p className="mt-2 text-center text-xs font-bold text-white">{tr.retorno.heroNewHook(RETURN_BONUS_COINS)}</p>
+              )}
               {startError && <p className="mt-1.5 text-center text-[11px] text-rose-300">{startError}</p>}
               {/* Zero-click connect: dentro de MiniPay la wallet llega sola vía el
                   auto-connect del mount; enseñar "Conectar" ahí está prohibido,
@@ -1977,7 +2010,8 @@ export default function Frontle() {
                 </div>
               )}
             </div>
-            <FlagRushHero tr={tr} locale={locale} onPlay={() => { setTab("modos"); setRushOn(true); }} />
+            {/* El nuevo ve solo el reto: Flag Rush aparece desde su segundo día. */}
+            {!firstTimer && <FlagRushHero tr={tr} locale={locale} onPlay={() => { setTab("modos"); setRushOn(true); }} />}
             </FeaturedZone>
 
             {/* Cierre de los rankings: los dos relojes que mueven la competencia,
@@ -2175,6 +2209,7 @@ export default function Frontle() {
                 inMiniPay={inMiniPay}
                 onConnect={connectForRanking}
                 winStats={winStats}
+                returnBonus={returnBonus}
                 panel={panel}
                 fmt={fmt}
               />
@@ -2503,6 +2538,24 @@ export default function Frontle() {
         {tab === "modos" && !duelOn && !regionMode && !quizMode && !rushOn && !practiceOn && (
           <div className="flex flex-col gap-3 pt-2">
             <h2 className="font-display text-2xl font-black leading-tight text-white">{tr.hub.modesTitle}</h2>
+            {/* Reto de hoy sin jugar: va primero, también aquí. Quien no juega el
+                reto su primer día casi nunca vuelve (3,8 % al día siguiente
+                frente a 16 %, nov–dic 2026). */}
+            {!playedToday && (
+              <button
+                onClick={() => { setTab("jugar"); void openPregame(); }}
+                className="reto-brillo brutal brutal-press flex items-center gap-3 rounded-2xl bg-[#6c2bd9] px-3.5 py-3 text-left"
+              >
+                <span className="text-3xl" aria-hidden>🌍</span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="font-display text-sm font-black leading-tight text-white">{tr.retorno.nudgeTitle}</span>
+                  <span className="text-[11px] text-white/80">
+                    {firstTimer ? tr.retorno.heroNewHook(RETURN_BONUS_COINS) : returnToday ? tr.retorno.heroReturn(RETURN_BONUS_COINS) : tr.retorno.nudgeSub}
+                  </span>
+                </span>
+                <span className="reto-cta shrink-0 rounded-xl bg-gold px-3 py-1.5 text-xs font-black text-deep">{tr.retorno.nudgeCta}</span>
+              </button>
+            )}
             {/* Modos gratis: título arriba de TODO lo gratis, incluida
                 Regiones (David: "el botón de regiones no quedó bajo el
                 título de gana experiencia" — corregido, antes quedaba
@@ -4181,6 +4234,7 @@ function WinCard({
   inMiniPay,
   onConnect,
   winStats,
+  returnBonus,
   panel,
   fmt,
 }: {
@@ -4208,6 +4262,7 @@ function WinCard({
     weekly: WeeklyStanding | null;
     daily: DailyStanding | null;
   } | null;
+  returnBonus: ReturnBonus;
   panel: string;
   fmt: (usdt: number) => string;
 }) {
@@ -4253,6 +4308,17 @@ function WinCard({
       <p className="pop-in mt-2 inline-block rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-xs font-semibold text-gold">
         ✨ {tr.points.earned(POINTS_PER_SOLVE)}
       </p>
+      {/* Bono de regreso (0039): el primer día se promete, el segundo se paga. */}
+      {returnBonus && (
+        <div className={`pop-in brutal-sm mt-3 rounded-xl px-4 py-3 ${returnBonus === "granted" ? "bg-gold text-deep" : "reto-brillo bg-[#6c2bd9] text-white"}`}>
+          <p className="font-display text-lg font-black leading-tight">
+            {returnBonus === "granted" ? tr.retorno.grantedTitle(RETURN_BONUS_COINS) : tr.retorno.tomorrowTitle(RETURN_BONUS_COINS)}
+          </p>
+          <p className={`mt-1 text-xs ${returnBonus === "granted" ? "text-deep/80" : "text-white/85"}`}>
+            {returnBonus === "granted" ? tr.retorno.grantedSub : tr.retorno.tomorrowSub}
+          </p>
+        </div>
+      )}
       {/* Liga v2: qué le dejó esta victoria — XP de la semana y los dos puestos
           que el jugador puede mover (liga semanal y ranking de hoy). */}
       {winStats && (

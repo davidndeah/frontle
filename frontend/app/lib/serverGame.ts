@@ -97,6 +97,10 @@ export async function startServerGame(
   };
 }
 
+/** Monedas del bono de regreso (fijas en la migración 0039). */
+export const RETURN_BONUS_COINS = 5;
+export type ReturnBonus = "granted" | "tomorrow" | null;
+
 export interface Pause {
   tx: string;
   ms: number;
@@ -109,8 +113,8 @@ export async function finishServerGame(
   countryCode: string,
   name: string | undefined,
   usedHints: boolean
-): Promise<{ ok: true; countries: number; timeMs: number; xp: number } | { ok: false; error: string }> {
-  const r = await call<{ countries: number; timeMs: number; xp?: number }>({
+): Promise<{ ok: true; countries: number; timeMs: number; xp: number; returnBonus: ReturnBonus } | { ok: false; error: string }> {
+  const r = await call<{ countries: number; timeMs: number; xp?: number; returnBonus?: string }>({
     action: "finish",
     sessionId,
     chain,
@@ -120,5 +124,8 @@ export async function finishServerGame(
     ...(name ? { name } : {}),
   });
   // `xp`: XP del diario que el servidor otorgó al cerrar (0 si ya lo tenía).
-  return r.ok ? { ok: true, countries: r.data.countries, timeMs: r.data.timeMs, xp: Number(r.data.xp) || 0 } : r;
+  // `returnBonus`: bono de regreso (migración 0039). "granted" = acaba de
+  // ganar las monedas por volver; "tomorrow" = primer día, que vuelva mañana.
+  const rb = r.ok && (r.data.returnBonus === "granted" || r.data.returnBonus === "tomorrow") ? r.data.returnBonus : null;
+  return r.ok ? { ok: true, countries: r.data.countries, timeMs: r.data.timeMs, xp: Number(r.data.xp) || 0, returnBonus: rb } : r;
 }

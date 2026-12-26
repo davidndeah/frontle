@@ -1627,3 +1627,36 @@ body {
   .splash-gorro { transform: rotate(-14deg); }
   .splash-copo { display: none; }
 }
+
+/* ---- Reto diario destacado (jugador nuevo / bono de regreso) ----
+   Halo dorado que late alrededor del héroe y un brillo que cruza el botón
+   Jugar: que el reto sea lo primero que se toca. Solo transform/opacity y
+   box-shadow; sin movimiento si el sistema pide reducirlo. */
+@keyframes reto-halo {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(252, 255, 82, 0.55), 4px 4px 0 0 var(--deep); }
+  50% { box-shadow: 0 0 0 7px rgba(252, 255, 82, 0), 4px 4px 0 0 var(--deep); }
+}
+.reto-brillo { animation: reto-halo 1.8s ease-in-out infinite; }
+@keyframes reto-shine {
+  0% { transform: translateX(-120%) skewX(-20deg); }
+  60%, 100% { transform: translateX(260%) skewX(-20deg); }
+}
+.reto-cta { position: relative; overflow: hidden; }
+.reto-cta::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+  animation: reto-shine 2.4s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes reto-cinta {
+  0%, 100% { transform: rotate(-2deg) scale(1); }
+  50% { transform: rotate(-2deg) scale(1.06); }
+}
+.reto-cinta { animation: reto-cinta 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .reto-brillo, .reto-cinta { animation: none; }
+  .reto-cta::after { display: none; }
+}

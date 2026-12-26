@@ -415,7 +415,18 @@ Deno.serve(async (req) => {
       } catch (e) {
         console.error("[game] XP del diario:", e); // la marca ya está; el XP no la tumba
       }
-      return json({ ok: true, countries: r.countries, timeMs, optimal: c.optimal, xp });
+      // Bono de regreso (migración 0039): +5 🪙 a quien vuelve al día
+      // siguiente de su primer reto. 'tomorrow' = primer día: el cliente le
+      // promete el bono. Igual que el XP, un fallo aquí no tumba la marca.
+      let returnBonus = "no";
+      try {
+        const { data: rb, error: rbErr } = await supabase.rpc("grant_return_bonus", { p_player: s.player_id, p_day: s.day });
+        if (rbErr) throw rbErr;
+        returnBonus = String(rb ?? "no");
+      } catch (e) {
+        console.error("[game] bono de regreso:", e);
+      }
+      return json({ ok: true, countries: r.countries, timeMs, optimal: c.optimal, xp, returnBonus });
     }
 
     if (action === "xp_start") {

@@ -311,6 +311,32 @@ export async function getMyDailyStanding(
   return board.me ? { rank: board.me.rank, players: board.players } : null;
 }
 
+// Días distintos (YYYYMMDD, del más reciente al más viejo) en que el jugador
+// tiene marca en el reto diario. Con dos basta para el bono de regreso: el
+// cliente solo lo usa para ANUNCIARLO; quien decide es el servidor (0039).
+// null = no se pudo leer (sin Supabase o error): entonces no se anuncia nada.
+export async function getScoreDays(playerId: string, max = 2): Promise<number[] | null> {
+  if (!playerId || !useSupabase) return null;
+  try {
+    const r = await fetch(
+      `${SUPA_URL}/rest/v1/scores?player_id=eq.${encodeURIComponent(playerId.toLowerCase())}&select=day&order=day.desc&limit=50`,
+      { headers: { apikey: SUPA_KEY!, Authorization: `Bearer ${SUPA_KEY}` } }
+    );
+    if (!r.ok) return null;
+    const j = await r.json();
+    if (!Array.isArray(j)) return null;
+    const days: number[] = [];
+    for (const x of j as { day: number }[]) {
+      const d = Number(x.day);
+      if (d && !days.includes(d)) days.push(d);
+      if (days.length >= max) break;
+    }
+    return days;
+  } catch {
+    return null;
+  }
+}
+
 // Mejor marca de UN jugador en (día, nivel). Sirve para recuperar el tiempo
 // real de una partida auto-reparada (el finalMs local se perdió, pero la
 // marca enviada al ganar sigue en el ranking).
