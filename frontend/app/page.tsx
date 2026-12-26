@@ -290,7 +290,7 @@ export default function Frontle() {
   // (la ref guarda para qué wallet ya salió), no en cada recarga de premios.
   const [prizePopupOpen, setPrizePopupOpen] = useState(false);
   const prizePopupShownFor = useRef<string | null>(null);
-  // Popup de agradecimiento por los 8.000 jugadores (una vez por dispositivo).
+  // Popup de agradecimiento por los 10.000 jugadores (una vez por dispositivo).
   const [graciasOpen, setGraciasOpen] = useState(false);
   // Ganadores del último día cerrado + sus nombres de perfil, para el Ranking.
   const [cycle, setCycle] = useState<LastCycle | null>(null);
@@ -1158,7 +1158,7 @@ export default function Frontle() {
     setPrizePopupOpen(true);
   }, [myId, started, bonus, prizes.length, weeklyPrizes.length]);
 
-  // Agradecimiento por los 8.000 jugadores: una sola vez, solo a quien ya
+  // Agradecimiento por los 10.000 jugadores: una sola vez, solo a quien ya
   // conoce el juego (tutorial visto), en Inicio y sin nada más encima. Espera
   // unos segundos para no pisar el splash ni el popup de premios, y si en ese
   // rato se abre otra cosa, se deja para la próxima vez que esté libre.
@@ -2939,7 +2939,7 @@ export default function Frontle() {
         </Sheet>
       )}
 
-      {/* Agradecimiento por los 8.000 jugadores + redes (una sola vez). */}
+      {/* Agradecimiento por los 10.000 jugadores + redes (una sola vez). */}
       {graciasOpen && <GraciasPopup tr={tr} onClose={() => setGraciasOpen(false)} />}
 
       {/* Reclamo de premio en curso. Va aquí, fuera de las pestañas, porque es

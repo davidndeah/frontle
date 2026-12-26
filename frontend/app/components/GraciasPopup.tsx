@@ -2,7 +2,7 @@
 
 // ============================================================
 //  Frontle — Popup de agradecimiento (una sola vez por dispositivo)
-//  Pasamos los 8.000 jugadores: se le agradece al jugador, se recuerda que
+//  Pasamos los 10.000 jugadores (antes 8.000): se le agradece al jugador, se recuerda que
 //  hay premios cada semana y se le invita a seguirnos en X y YouTube.
 //  Quién lo muestra y cuándo lo decide page.tsx (solo en Inicio, sin otra
 //  hoja abierta y con el tutorial ya visto); aquí solo se pinta y se marca.
@@ -14,7 +14,7 @@ import { YOUTUBE_URL } from "../lib/videoCode";
 import Sheet from "./Sheet";
 
 /** Cambiar la clave vuelve a mostrar el popup a todos (p. ej. en otro hito). */
-export const GRACIAS_KEY = "frontle-gracias-8k";
+export const GRACIAS_KEY = "frontle-gracias-10k";
 
 export function graciasSeen(): boolean {
   try {
