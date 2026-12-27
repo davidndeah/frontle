@@ -4,6 +4,8 @@ import Avatar from "../../components/Avatar";
 import { AVATARS, type AvatarTier } from "../../lib/avatars";
 import AvatarShop from "../../components/AvatarShop";
 import { t } from "../../lib/i18n";
+import { CoinShopCard } from "../../components/CoinShop";
+import { PlayerAvatar } from "../../components/Leaderboard";
 
 // Nombres provisionales (solo para el lab; los de la tienda irán en i18n).
 const NOMBRE: Record<string, string> = {
@@ -29,6 +31,16 @@ export default function LabAvatares() {
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-[360px] flex-col gap-5 bg-base px-4 py-6">
       <h1 className="font-display text-2xl font-black text-white">Bordys de viaje · lab</h1>
+
+      {/* Tarjeta de la tienda del perfil. */}
+      <CoinShopCard tr={t("es")} balance={45} onOpen={() => {}} />
+
+      {/* Foto "de nacimiento": wallets sin foto elegida, cada una con la suya. */}
+      <section className="panel flex flex-wrap gap-2 rounded-2xl p-3">
+        {Array.from({ length: 12 }, (_, i) => `0x${(i * 7919 + 1234567).toString(16).padStart(40, "a")}`).map((w) => (
+          <PlayerAvatar key={w} id={w} size={40} />
+        ))}
+      </section>
 
       {/* Pestaña Fotos de la tienda tal cual (sin wallet: nada propio). */}
       <section className="panel rounded-2xl p-3">
