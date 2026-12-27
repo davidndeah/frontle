@@ -377,6 +377,18 @@ type Dict = {
   navidad: { greeting: string; toggle: string; hint: string; splash: string };
   // Popup de agradecimiento (una vez): comunidad + redes.
   gracias: { title: string; body: string; prizes: string; follow: string; x: string; youtube: string; close: string };
+  // Pase de bienvenida (migración 0040): tarjeta de 8 sellos.
+  pase: {
+    title: string;
+    sub: (total: number) => string;
+    hello: string;
+    dayShort: (n: number) => string;
+    gift: string;
+    firstHint: (n: number) => string;
+    playToday: (n: number, daysLeft: number) => string;
+    comeBack: (n: number, daysLeft: number) => string;
+    done: string;
+  };
   // Bono de regreso (migración 0039) y el reto diario destacado para el nuevo.
   retorno: {
     tomorrowTitle: (n: number) => string;
@@ -995,6 +1007,17 @@ const STRINGS: Record<Locale, Dict> = {
     myCountry: "Mi país",
     navidad: { greeting: "¡Felices fiestas! 🎄 Frontle se viste de Navidad hasta el 10 de enero. ¿Jugamos el reto de hoy?", splash: "¡Felices fiestas! 🎄", toggle: "Modo navidad", hint: "Nieve y gorro de Bordy hasta el 10 de enero." },
     gracias: { title: "¡Gracias por ser parte de Frontle! 💚", body: "Ya somos más de 10.000 jugadores recorriendo el mapa contigo. Gracias por jugar cada día.", prizes: "🏆 Y seguimos entregando premios todas las semanas.", follow: "Síguenos para enterarte de retos, premios y códigos:", x: "Síguenos en X", youtube: "Míranos en YouTube", close: "¡A jugar!" },
+    pase: {
+      title: "🎟️ Pase de bienvenida",
+      sub: (t) => `Un sello por cada día que juegues el reto · ${t} 🪙 en total`,
+      hello: "¡HOLA!",
+      dayShort: (n) => `DÍA ${n}`,
+      gift: "Regalo",
+      firstHint: (n) => `Juega tu primer reto y pon tu primer sello: +${n} 🪙`,
+      playToday: (n, d) => `Juega el reto de hoy y gana tu sello: +${n} 🪙 · te quedan ${d} ${d === 1 ? "día" : "días"}`,
+      comeBack: (n, d) => d > 0 ? `¡Sello de hoy puesto! Vuelve mañana por +${n} 🪙 · quedan ${d} ${d === 1 ? "día" : "días"}` : "¡Sello de hoy puesto! Hoy era el último día del pase.",
+      done: "🏆 ¡Pase completo! Eres parte de Frontle. Gracias por jugar.",
+    },
     retorno: {
       tomorrowTitle: (n) => `🎁 Vuelve mañana y gana ${n} 🪙`,
       tomorrowSub: "Juega el reto de mañana y las monedas son tuyas. Te esperamos.",
@@ -1605,6 +1628,17 @@ En Modos → Duelos escribe el código.`),
     myCountry: "My country",
     navidad: { greeting: "Happy holidays! 🎄 Frontle is dressed up for Christmas until January 10. Ready for today's challenge?", splash: "Happy holidays! 🎄", toggle: "Christmas mode", hint: "Snow and Bordy's hat until January 10." },
     gracias: { title: "Thanks for being part of Frontle! 💚", body: "We are now more than 10,000 players exploring the map with you. Thanks for playing every day.", prizes: "🏆 And we keep handing out prizes every week.", follow: "Follow us for challenges, prizes and codes:", x: "Follow us on X", youtube: "Watch us on YouTube", close: "Let's play!" },
+    pase: {
+      title: "🎟️ Welcome pass",
+      sub: (t) => `One stamp for each day you play the challenge · ${t} 🪙 in total`,
+      hello: "HELLO!",
+      dayShort: (n) => `DAY ${n}`,
+      gift: "Gift",
+      firstHint: (n) => `Play your first challenge and get your first stamp: +${n} 🪙`,
+      playToday: (n, d) => `Play today's challenge to earn your stamp: +${n} 🪙 · ${d} ${d === 1 ? "day" : "days"} left`,
+      comeBack: (n, d) => d > 0 ? `Today's stamp is in! Come back tomorrow for +${n} 🪙 · ${d} ${d === 1 ? "day" : "days"} left` : "Today's stamp is in! Today was the pass's last day.",
+      done: "🏆 Pass complete! You're part of Frontle. Thanks for playing.",
+    },
     retorno: {
       tomorrowTitle: (n) => `🎁 Come back tomorrow and get ${n} 🪙`,
       tomorrowSub: "Play tomorrow's challenge and the coins are yours. See you then.",
@@ -2217,6 +2251,17 @@ Go to Modes → Duels and enter the code.`),
     myCountry: "Meu país",
     navidad: { greeting: "Boas festas! 🎄 O Frontle está vestido de Natal até 10 de janeiro. Bora jogar o desafio de hoje?", splash: "Boas festas! 🎄", toggle: "Modo Natal", hint: "Neve e gorro do Bordy até 10 de janeiro." },
     gracias: { title: "Obrigado por fazer parte do Frontle! 💚", body: "Já somos mais de 10.000 jogadores explorando o mapa com você. Obrigado por jogar todo dia.", prizes: "🏆 E seguimos entregando prêmios toda semana.", follow: "Siga a gente para saber de desafios, prêmios e códigos:", x: "Siga no X", youtube: "Assista no YouTube", close: "Bora jogar!" },
+    pase: {
+      title: "🎟️ Passe de boas-vindas",
+      sub: (t) => `Um selo por cada dia que você jogar o desafio · ${t} 🪙 no total`,
+      hello: "OLÁ!",
+      dayShort: (n) => `DIA ${n}`,
+      gift: "Presente",
+      firstHint: (n) => `Jogue seu primeiro desafio e ganhe seu primeiro selo: +${n} 🪙`,
+      playToday: (n, d) => `Jogue o desafio de hoje e ganhe seu selo: +${n} 🪙 · faltam ${d} ${d === 1 ? "dia" : "dias"}`,
+      comeBack: (n, d) => d > 0 ? `Selo de hoje garantido! Volte amanhã por +${n} 🪙 · faltam ${d} ${d === 1 ? "dia" : "dias"}` : "Selo de hoje garantido! Hoje era o último dia do passe.",
+      done: "🏆 Passe completo! Você faz parte do Frontle. Obrigado por jogar.",
+    },
     retorno: {
       tomorrowTitle: (n) => `🎁 Volte amanhã e ganhe ${n} 🪙`,
       tomorrowSub: "Jogue o desafio de amanhã e as moedas são suas. Te esperamos.",
@@ -2827,6 +2872,17 @@ Em Modos → Duelos digite o código.`),
     myCountry: "Mon pays",
     navidad: { greeting: "Joyeuses fêtes ! 🎄 Frontle se met à l'heure de Noël jusqu'au 10 janvier. On joue le défi du jour ?", splash: "Joyeuses fêtes ! 🎄", toggle: "Mode Noël", hint: "Neige et bonnet de Bordy jusqu'au 10 janvier." },
     gracias: { title: "Merci de faire partie de Frontle ! 💚", body: "Nous sommes déjà plus de 10 000 joueurs à parcourir la carte avec toi. Merci de jouer chaque jour.", prizes: "🏆 Et nous continuons de remettre des prix chaque semaine.", follow: "Suis-nous pour les défis, les prix et les codes :", x: "Suis-nous sur X", youtube: "Regarde-nous sur YouTube", close: "On joue !" },
+    pase: {
+      title: "🎟️ Pass de bienvenue",
+      sub: (t) => `Un tampon pour chaque jour où tu joues le défi · ${t} 🪙 au total`,
+      hello: "SALUT !",
+      dayShort: (n) => `JOUR ${n}`,
+      gift: "Cadeau",
+      firstHint: (n) => `Joue ton premier défi et obtiens ton premier tampon : +${n} 🪙`,
+      playToday: (n, d) => `Joue le défi du jour pour ton tampon : +${n} 🪙 · il reste ${d} ${d === 1 ? "jour" : "jours"}`,
+      comeBack: (n, d) => d > 0 ? `Tampon du jour obtenu ! Reviens demain pour +${n} 🪙 · il reste ${d} ${d === 1 ? "jour" : "jours"}` : "Tampon du jour obtenu ! C'était le dernier jour du pass.",
+      done: "🏆 Pass complet ! Tu fais partie de Frontle. Merci de jouer.",
+    },
     retorno: {
       tomorrowTitle: (n) => `🎁 Reviens demain et gagne ${n} 🪙`,
       tomorrowSub: "Joue le défi de demain et les pièces sont à toi. À demain !",

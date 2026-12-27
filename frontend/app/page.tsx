@@ -38,6 +38,8 @@ import { DUEL_XP, listDuels, takeDuelCodeFromUrl } from "./lib/duels";
 import Nieve from "./components/Nieve";
 import SplashNavidad from "./components/SplashNavidad";
 import GraciasPopup, { graciasSeen } from "./components/GraciasPopup";
+import WelcomePassCard from "./components/WelcomePassCard";
+import { getPassInfo, passDaysLeft, PASS_DAYS, type PassInfo } from "./lib/welcomePass";
 import { setNavidad, inNavidadWindow } from "./lib/season";
 import { useNavidad } from "./lib/useNavidad";
 import { resolvePlayerCountry, saveCountry, savedCountry, PICKABLE_CODES } from "./lib/playerCountry";
@@ -296,6 +298,9 @@ export default function Frontle() {
   // hoy, y los días con marca del jugador (para anunciarlo en Inicio).
   const [returnBonus, setReturnBonus] = useState<ReturnBonus>(null);
   const [scoreDays, setScoreDays] = useState<number[] | null>(null);
+  // Pase de bienvenida (0040): estado de la tarjeta y el sello recién puesto.
+  const [pass, setPass] = useState<PassInfo | null>(null);
+  const [passJust, setPassJust] = useState<{ coins: number } | null>(null);
   // Ganadores del último día cerrado + sus nombres de perfil, para el Ranking.
   const [cycle, setCycle] = useState<LastCycle | null>(null);
   const [winnerNames, setWinnerNames] = useState<Record<string, string>>({});
@@ -1185,6 +1190,7 @@ export default function Frontle() {
     if (!myId) return;
     let vivo = true;
     void getScoreDays(myId).then((d) => vivo && d && setScoreDays(d));
+    void getPassInfo(myId).then((p) => vivo && setPass(p));
     return () => { vivo = false; };
   }, [myId]);
   const firstTimer = scoreDays ? scoreDays.length === 0 : daysPlayed === 0;
@@ -1192,6 +1198,13 @@ export default function Frontle() {
     !!scoreDays && scoreDays.length === 1 && scoreDays[0] === dateSeed(new Date(Date.now() - 86_400_000));
   const playedToday =
     state.solved || scoreDays?.[0] === day || (["easy", "medium", "hard"] as Difficulty[]).some((lv) => levelTouched(lv));
+
+  // Tarjeta del pase en Inicio: la del jugador, o la vacía (solo el sello de
+  // bienvenida) para quien aún no tiene marca. Completa, solo el día que se
+  // completó.
+  const passCard: PassInfo | null =
+    pass ?? (firstTimer ? { stamps: 0, firstDay: null, expiresDay: null, stampedToday: false } : null);
+  const showPassHome = !!passCard && !(passCard.stamps >= PASS_DAYS && !passCard.stampedToday);
 
   // El Ranking también lee `claimed` del contrato: mismo parche que en Perfil.
   const cycleView = useMemo(() => {
@@ -1483,6 +1496,12 @@ export default function Frontle() {
         if (r.ok) {
           setReturnBonus(r.returnBonus);
           if (r.returnBonus === "granted") notifyCoinsChanged();
+          if (r.pass?.eligible && typeof r.pass.stamps === "number") {
+            const coins = Number(r.pass.coins) || 0;
+            setPass({ stamps: r.pass.stamps, firstDay: r.pass.first_day ?? null, expiresDay: r.pass.expires_day ?? null, stampedToday: true });
+            setPassJust({ coins });
+            if (coins > 0) notifyCoinsChanged();
+          }
           void getScoreDays(addr).then((d) => d && setScoreDays(d));
           setElapsedMs(r.timeMs);
           try {
@@ -1525,6 +1544,7 @@ export default function Frontle() {
   async function closeDaily(score: number, timeMs: number, usedHints: boolean) {
     setWinStats({ loading: true, xp: 0, weekly: null, daily: null });
     setReturnBonus(null);
+    setPassJust(null);
     try {
       // El XP lo otorga el servidor al cerrar la partida (`finish`): aquí solo
       // se lee lo que devolvió (estrellas incluidas, calculadas con la cadena).
@@ -2014,6 +2034,9 @@ export default function Frontle() {
             {!firstTimer && <FlagRushHero tr={tr} locale={locale} onPlay={() => { setTab("modos"); setRushOn(true); }} />}
             </FeaturedZone>
 
+            {/* Pase de bienvenida: la tarjeta de sellos, justo debajo del reto. */}
+            {showPassHome && passCard && <WelcomePassCard tr={tr} pass={passCard} daysLeft={passDaysLeft(passCard)} />}
+
             {/* Cierre de los rankings: los dos relojes que mueven la competencia,
                 cada uno con su premio. Tocar una fila abre ese ranking. */}
             <section className="panel overflow-hidden">
@@ -2210,6 +2233,9 @@ export default function Frontle() {
                 onConnect={connectForRanking}
                 winStats={winStats}
                 returnBonus={returnBonus}
+                passSlot={passJust && pass ? (
+                  <WelcomePassCard tr={tr} pass={pass} justStamped coinsEarned={passJust.coins} daysLeft={passDaysLeft(pass)} />
+                ) : null}
                 panel={panel}
                 fmt={fmt}
               />
@@ -4235,6 +4261,7 @@ function WinCard({
   onConnect,
   winStats,
   returnBonus,
+  passSlot,
   panel,
   fmt,
 }: {
@@ -4263,6 +4290,8 @@ function WinCard({
     daily: DailyStanding | null;
   } | null;
   returnBonus: ReturnBonus;
+  /** Tarjeta del pase con el sello de hoy recién puesto (0040). */
+  passSlot: React.ReactNode;
   panel: string;
   fmt: (usdt: number) => string;
 }) {
@@ -4308,8 +4337,10 @@ function WinCard({
       <p className="pop-in mt-2 inline-block rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-xs font-semibold text-gold">
         ✨ {tr.points.earned(POINTS_PER_SOLVE)}
       </p>
+      {/* Pase de bienvenida: el sello de hoy cae aquí, recién ganado. */}
+      {passSlot && <div className="mt-3 text-left">{passSlot}</div>}
       {/* Bono de regreso (0039): el primer día se promete, el segundo se paga. */}
-      {returnBonus && (
+      {!passSlot && returnBonus && (
         <div className={`pop-in brutal-sm mt-3 rounded-xl px-4 py-3 ${returnBonus === "granted" ? "bg-gold text-deep" : "reto-brillo bg-[#6c2bd9] text-white"}`}>
           <p className="font-display text-lg font-black leading-tight">
             {returnBonus === "granted" ? tr.retorno.grantedTitle(RETURN_BONUS_COINS) : tr.retorno.tomorrowTitle(RETURN_BONUS_COINS)}
