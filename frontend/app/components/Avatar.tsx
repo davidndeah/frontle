@@ -23,14 +23,6 @@ const SMILE: Record<string, string> = {
 type Cara = "normal" | "risa" | "feroz" | "feliz";
 const CARA: Record<string, Cara> = { crown: "risa", flame: "feroz", traveler: "feliz" };
 
-// ¿Color oscuro? (para que las cejas se vean también sobre cabezas oscuras)
-function oscuro(hex: string) {
-  const m = /^#([0-9a-f]{6})$/i.exec(hex);
-  if (!m) return false;
-  const n = parseInt(m[1], 16);
-  return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) < 90;
-}
-
 // Ojo con dos brillos (uno grande y uno chico): le da vida a la mirada.
 function Ojo({ cx, cy }: { cx: number; cy: number }) {
   return (
@@ -91,7 +83,6 @@ export default function Avatar({
   const smile = SMILE[a.id] ?? "#a855f7";
   const cara: Cara = CARA[extra ?? ""] ?? "normal";
   const vol = `url(#${ref("vol")})`;
-  const ceja = neon ? "#22d3ee" : extra === "galaxy" || oscuro(a.body) ? "#c4b5fd" : DEEP;
 
   return (
     <svg
@@ -221,18 +212,6 @@ export default function Avatar({
         {!neon && <ellipse cx="50" cy="57" rx="28.8" ry="23.8" fill={vol} />}
         {!neon && <ellipse cx="37" cy="42" rx="8" ry="3.6" fill="#fff" opacity="0.3" transform="rotate(-22 37 42)" />}
 
-        {/* Cejas: dan la expresión (los sombreros bajos las tapan) */}
-        {cara === "feroz" ? (
-          <g stroke={ceja} strokeWidth="2.4" strokeLinecap="round">
-            <path d="M35 39.5 L45 43.5" />
-            <path d="M65 39.5 L55 43.5" />
-          </g>
-        ) : (
-          <g fill="none" stroke={ceja} strokeWidth="2.2" strokeLinecap="round" opacity={cara === "normal" ? 0.8 : 1}>
-            <path d={cara === "normal" ? "M36.5 42.5 Q41 40 45.5 42.5" : "M36 41.5 Q41 37.5 46 41.5"} />
-            <path d={cara === "normal" ? "M54.5 42.5 Q59 40 63.5 42.5" : "M54 41.5 Q59 37.5 64 41.5"} />
-          </g>
-        )}
 
         {/* Sombreros que van entre la cabeza y el visor */}
         {extra === "beanie" && (
