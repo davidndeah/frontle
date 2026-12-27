@@ -19,6 +19,29 @@ const SMILE: Record<string, string> = {
   astronauta: "#334155", oro: "#713f12", galaxia: "#f0abfc", neon: "#ec4899", diamante: "#0e7490",
 };
 
+// Expresión de las fotos que solo se ganan (las compradas sonríen normal).
+type Cara = "normal" | "risa" | "feroz" | "feliz";
+const CARA: Record<string, Cara> = { crown: "risa", flame: "feroz", traveler: "feliz" };
+
+// ¿Color oscuro? (para que las cejas se vean también sobre cabezas oscuras)
+function oscuro(hex: string) {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return false;
+  const n = parseInt(m[1], 16);
+  return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) < 90;
+}
+
+// Ojo con dos brillos (uno grande y uno chico): le da vida a la mirada.
+function Ojo({ cx, cy }: { cx: number; cy: number }) {
+  return (
+    <>
+      <circle cx={cx} cy={cy} r="3.6" fill={DEEP} />
+      <circle cx={cx - 1.2} cy={cy - 1.3} r="1.25" fill="#fff" />
+      <circle cx={cx + 1.3} cy={cy + 1} r="0.6" fill="#fff" />
+    </>
+  );
+}
+
 // Accesorios que tapan la antena.
 const SIN_ANTENA = new Set(["safari", "aviator", "beanie", "sailor", "vueltiao", "astronaut", "crown"]);
 
@@ -66,6 +89,9 @@ export default function Avatar({
     : a.body;
   const lineHead = neon ? "#22d3ee" : DEEP;
   const smile = SMILE[a.id] ?? "#a855f7";
+  const cara: Cara = CARA[extra ?? ""] ?? "normal";
+  const vol = `url(#${ref("vol")})`;
+  const ceja = neon ? "#22d3ee" : extra === "galaxy" || oscuro(a.body) ? "#c4b5fd" : DEEP;
 
   return (
     <svg
@@ -120,6 +146,12 @@ export default function Avatar({
           <stop offset="0" stopColor="#fb923c" />
           <stop offset="1" stopColor="#7c2d12" />
         </radialGradient>
+        {/* Volumen: luz arriba a la izquierda, sombra abajo a la derecha */}
+        <radialGradient id={ref("vol")} cx="0.34" cy="0.22" r="0.95">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.3" />
+          <stop offset="0.5" stopColor="#fff" stopOpacity="0" />
+          <stop offset="1" stopColor="#000" stopOpacity="0.28" />
+        </radialGradient>
         <clipPath id={ref("h")}>
           <ellipse cx="50" cy="57" rx="30" ry="25" />
         </clipPath>
@@ -138,6 +170,7 @@ export default function Avatar({
 
         {/* Hombros */}
         <ellipse cx="50" cy="104" rx="31" ry="20" fill={headFill} stroke={lineHead} strokeWidth="2.5" />
+        {!neon && <ellipse cx="50" cy="104" rx="29.8" ry="18.8" fill={vol} />}
         {extra === "sailor" && <path d="M27 91 L50 99 L73 91" fill="none" stroke="#1e3a8a" strokeWidth="3.5" strokeLinejoin="round" />}
         {extra === "astronaut" && <rect x="25" y="85" width="50" height="10" rx="5" fill="#cbd5e1" stroke={DEEP} strokeWidth="2" />}
         {extra === "traveler" && (
@@ -167,6 +200,12 @@ export default function Avatar({
         {/* Orejas */}
         <ellipse cx="20" cy="57" rx="5.5" ry="9" fill={a.ear} stroke={lineHead} strokeWidth="2" />
         <ellipse cx="80" cy="57" rx="5.5" ry="9" fill={a.ear} stroke={lineHead} strokeWidth="2" />
+        {!neon && (
+          <>
+            <ellipse cx="20" cy="57" rx="4.5" ry="8" fill={vol} />
+            <ellipse cx="80" cy="57" rx="4.5" ry="8" fill={vol} />
+          </>
+        )}
 
         {/* Cabeza */}
         {neon && <ellipse cx="50" cy="57" rx="30" ry="25" fill="none" stroke="#22d3ee" strokeWidth="7" opacity="0.3" />}
@@ -179,7 +218,21 @@ export default function Avatar({
         )}
         {extra === "galaxy" &&
           [[34, 40], [66, 42], [58, 74], [40, 76], [72, 66]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="0.9" fill="#fff" />)}
-        {!neon && <ellipse cx="37" cy="42" rx="8" ry="3.6" fill="#fff" opacity="0.22" transform="rotate(-22 37 42)" />}
+        {!neon && <ellipse cx="50" cy="57" rx="28.8" ry="23.8" fill={vol} />}
+        {!neon && <ellipse cx="37" cy="42" rx="8" ry="3.6" fill="#fff" opacity="0.3" transform="rotate(-22 37 42)" />}
+
+        {/* Cejas: dan la expresión (los sombreros bajos las tapan) */}
+        {cara === "feroz" ? (
+          <g stroke={ceja} strokeWidth="2.4" strokeLinecap="round">
+            <path d="M35 39.5 L45 43.5" />
+            <path d="M65 39.5 L55 43.5" />
+          </g>
+        ) : (
+          <g fill="none" stroke={ceja} strokeWidth="2.2" strokeLinecap="round" opacity={cara === "normal" ? 0.8 : 1}>
+            <path d={cara === "normal" ? "M36.5 42.5 Q41 40 45.5 42.5" : "M36 41.5 Q41 37.5 46 41.5"} />
+            <path d={cara === "normal" ? "M54.5 42.5 Q59 40 63.5 42.5" : "M54 41.5 Q59 37.5 64 41.5"} />
+          </g>
+        )}
 
         {/* Sombreros que van entre la cabeza y el visor */}
         {extra === "beanie" && (
@@ -203,9 +256,30 @@ export default function Avatar({
 
         {/* Visor, ojos y sonrisa: la cara de Bordy */}
         <rect x="27" y="46" width="46" height="17" rx="8.5" fill={`url(#${ref("v")})`} stroke={neon ? "#ec4899" : DEEP} strokeWidth="1.6" />
-        <circle cx="41" cy="54.5" r="3.4" fill={DEEP} />
-        <circle cx="59" cy="54.5" r="3.4" fill={DEEP} />
-        <path d="M45 69 Q50 73.5 55 69" fill="none" stroke={smile} strokeWidth="2.6" strokeLinecap="round" />
+        {cara === "feliz" ? (
+          <g fill="none" stroke={DEEP} strokeWidth="2.6" strokeLinecap="round">
+            <path d="M37.5 56 Q41 51.5 44.5 56" />
+            <path d="M55.5 56 Q59 51.5 62.5 56" />
+          </g>
+        ) : (
+          <>
+            <Ojo cx={41} cy={54.5} />
+            <Ojo cx={59} cy={54.5} />
+          </>
+        )}
+        {cara === "risa" ? (
+          <>
+            {/* Boca abierta riéndose, con dientes y lengua */}
+            <path d="M42 66.5 L58 66.5 Q58 77 50 77 Q42 77 42 66.5 Z" fill="#3b0a1e" stroke={DEEP} strokeWidth="1.8" strokeLinejoin="round" />
+            <path d="M44 67.4 L56 67.4 L55.6 69.6 Q50 70.6 44.4 69.6 Z" fill="#fff" />
+            <path d="M45.5 74.5 Q50 70.5 54.5 74.5 Q50 77 45.5 74.5 Z" fill="#f472b6" />
+          </>
+        ) : cara === "feroz" ? (
+          // Sonrisa decidida: media luna blanca de dientes apretados
+          <path d="M43 67.5 L57 67.5 Q55.5 74.5 50 74.5 Q44.5 74.5 43 67.5 Z" fill="#fff" stroke="#fdba74" strokeWidth="1.6" strokeLinejoin="round" />
+        ) : (
+          <path d="M45 69 Q50 73.5 55 69" fill="none" stroke={smile} strokeWidth="2.6" strokeLinecap="round" />
+        )}
 
         {/* Sombreros por encima de la cabeza */}
         {extra === "safari" && (
@@ -251,8 +325,10 @@ export default function Avatar({
           </>
         )}
       </g>
-      {/* Aro exterior (fuera del recorte, para que no se corte el trazo) */}
-      <circle cx="50" cy="50" r="47.5" fill="none" stroke={extra === "gold" || extra === "crown" ? "#fcff52" : DEEP} strokeWidth="3" />
+      {/* Borde de sticker: aro blanco por fuera y línea oscura por dentro, para
+          que la foto se despegue del fondo oscuro del ranking (fuera del recorte). */}
+      <circle cx="50" cy="50" r="47.5" fill="none" stroke={extra === "gold" || extra === "crown" ? "#fcff52" : "#fff"} strokeWidth="4" />
+      <circle cx="50" cy="50" r="45.3" fill="none" stroke={DEEP} strokeWidth="1.2" opacity="0.6" />
     </svg>
   );
 }
