@@ -377,7 +377,6 @@ type Dict = {
   navidad: { greeting: string; toggle: string; hint: string; splash: string };
   // Popup de agradecimiento (una vez): comunidad + redes.
   gracias: { title: string; body: string; prizes: string; follow: string; x: string; youtube: string; close: string };
-  // Pase de bienvenida (migración 0040): tarjeta de 8 sellos.
   // Tienda (monedas · racha · fotos de perfil, migración 0041).
   tienda: {
     title: string;
@@ -398,6 +397,7 @@ type Dict = {
     pending: string;
     paidNote: string;
     tapToChange: string;
+    open: string;
     reset: string;
   };
   pase: {
@@ -1048,6 +1048,7 @@ const STRINGS: Record<Locale, Dict> = {
       pending: "Pago recibido: tu foto llegará en unos segundos.",
       paidNote: "Pago único en USDT. No va al bote: apoya a Frontle.",
       tapToChange: "Cambiar foto",
+      open: "Ver tienda",
       reset: "Quitar foto",
     },
     pase: {
@@ -1690,6 +1691,7 @@ En Modos → Duelos escribe el código.`),
       pending: "Payment received: your photo will arrive in a few seconds.",
       paidNote: "One-time payment in USDT. It doesn't go to the pot: it supports Frontle.",
       tapToChange: "Change photo",
+      open: "Open shop",
       reset: "Remove photo",
     },
     pase: {
@@ -2334,6 +2336,7 @@ Go to Modes → Duels and enter the code.`),
       pending: "Pagamento recebido: sua foto chega em alguns segundos.",
       paidNote: "Pagamento único em USDT. Não vai para o prêmio: apoia o Frontle.",
       tapToChange: "Trocar foto",
+      open: "Ver loja",
       reset: "Remover foto",
     },
     pase: {
@@ -2976,6 +2979,7 @@ Em Modos → Duelos digite o código.`),
       pending: "Paiement reçu : ta photo arrive dans quelques secondes.",
       paidNote: "Paiement unique en USDT. Il ne va pas à la cagnotte : il soutient Frontle.",
       tapToChange: "Changer de photo",
+      open: "Voir la boutique",
       reset: "Retirer la photo",
     },
     pase: {

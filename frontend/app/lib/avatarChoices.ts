@@ -4,10 +4,12 @@
 //  Módulo hoja y liviano: lo usa `PlayerAvatar` en cada fila de ranking, así
 //  que no puede arrastrar viem ni nada pesado. Junta en UNA consulta todas
 //  las filas que se pintan a la vez (lote por microtarea) y guarda en caché
-//  lo ya pedido. Sin foto elegida, el ranking sigue con la inicial de colores.
+//  lo ya pedido. Sin foto elegida, cada jugador lleva su foto gratis "de
+//  nacimiento" (defaultAvatarFor): todos tienen foto.
 // ============================================================
 
 import { useEffect, useState } from "react";
+import { defaultAvatarFor } from "./avatars";
 
 const SUPA_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPA_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -40,8 +42,12 @@ async function flush() {
       const got = new Map((Array.isArray(rows) ? rows : []).map((x) => [x.player_id, x.avatar_id]));
       part.forEach((id) => emit(id, got.get(id) ?? null));
     } catch {
-      // Sin red: se quedan con la inicial; se reintenta en la próxima carga.
-      part.forEach((id) => cache.delete(id));
+      // Sin red: foto de nacimiento por ahora (sin guardar en caché, así se
+      // reintenta en la próxima carga).
+      part.forEach((id) => {
+        cache.delete(id);
+        listeners.get(id)?.forEach((fn) => fn(null));
+      });
     }
   }
 }
@@ -58,6 +64,32 @@ function request(id: string) {
 /** La foto propia cambió (compra o elección): avisar a todas las filas. */
 export function setLocalChoice(id: string, avatar: string | null) {
   emit(id.toLowerCase(), avatar);
+}
+
+/** Foto que se muestra de `id`: la elegida o, si no eligió, la de nacimiento.
+ *  null solo mientras carga (para no parpadear de la gratis a la comprada). */
+export function useShownAvatar(id: string | null | undefined): string | null {
+  const key = (id ?? "").toLowerCase();
+  const valid = /^0x[0-9a-f]{40}$/.test(key);
+  const chosen = useAvatarChoice(id);
+  const [loaded, setLoaded] = useState(() => cache.has(key));
+  useEffect(() => {
+    if (!valid || cache.has(key)) {
+      setLoaded(true);
+      return;
+    }
+    setLoaded(false);
+    const done = () => setLoaded(true);
+    let set = listeners.get(key);
+    if (!set) listeners.set(key, (set = new Set()));
+    set.add(done);
+    return () => {
+      set!.delete(done);
+    };
+  }, [key, valid]);
+  if (!key) return null;
+  if (!valid) return defaultAvatarFor(key);
+  return chosen ?? (loaded ? defaultAvatarFor(key) : null);
 }
 
 /** Foto elegida por `id`, o null (aún cargando o sin elegir). */

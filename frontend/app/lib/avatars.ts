@@ -72,6 +72,19 @@ export const AVATARS: AvatarDef[] = [
 
 export const DEFAULT_AVATAR = "clasico";
 
+const FREE_IDS = AVATARS.filter((a) => a.tier === "free").map((a) => a.id);
+
+/** Foto gratis "de nacimiento" de cada jugador: al azar pero fija (hash del
+ *  id), así todos tienen foto desde el primer día y siempre la misma, en su
+ *  teléfono y en el de los demás, sin guardar nada en la base. */
+export function defaultAvatarFor(id: string | null | undefined): string {
+  const key = (id ?? "").toLowerCase();
+  if (!key) return DEFAULT_AVATAR;
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+  return FREE_IDS[(h >>> 0) % FREE_IDS.length];
+}
+
 export function getAvatar(id: string | null | undefined): AvatarDef {
   return AVATARS.find((a) => a.id === id) ?? AVATARS[0];
 }

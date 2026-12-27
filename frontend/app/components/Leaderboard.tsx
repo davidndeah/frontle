@@ -17,38 +17,17 @@
 
 import type { ReactNode } from "react";
 import Avatar from "./Avatar";
-import { useAvatarChoice } from "../lib/avatarChoices";
+import { useShownAvatar } from "../lib/avatarChoices";
 
 // --- Avatar -----------------------------------------------------------------
-// Si el jugador eligió foto de perfil (Bordys de viaje, migración 0041), va
-// esa; las filas que se pintan juntas se piden en UNA consulta (avatarChoices).
-// Si no eligió ninguna, la identidad es una wallet y se genera un avatar con
-// la inicial sobre un color estable por jugador — la misma wallet saca siempre
-// el mismo color, así la tabla se vuelve reconocible de un vistazo.
-// La paleta es la del ícono de la app (public/icon.svg), como el GlobeLoader.
-const AVATAR_COLORS = ["#c084fc", "#a855f7", "#22d3ee", "#e879f9", "#fbbf24"];
-
-function avatarColor(id: string): string {
-  let h = 0;
-  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
-  return AVATAR_COLORS[h % AVATAR_COLORS.length];
-}
-
-export function PlayerAvatar({ id, label, size }: { id: string; label: string; size: number }) {
-  const chosen = useAvatarChoice(id);
-  if (chosen) return <Avatar id={chosen} size={size} className="flex-none" />;
-  // `[...label]` y no `label[0]`: un nombre que empiece por emoji o por una
-  // letra fuera del plano básico se partiría a la mitad con índice directo.
-  const ch = ([...label.trim()][0] ?? "?").toUpperCase();
-  return (
-    <span
-      aria-hidden
-      className="brutal-sm grid flex-none place-items-center rounded-full font-display font-black text-surface"
-      style={{ width: size, height: size, background: avatarColor(id), fontSize: Math.round(size * 0.44) }}
-    >
-      {ch}
-    </span>
-  );
+// Foto de perfil de cada jugador (Bordys de viaje, migración 0041): la que
+// eligió o, si no eligió, su foto gratis "de nacimiento" (fija por wallet). Las
+// filas que se pintan juntas se piden en UNA consulta (avatarChoices). Mientras
+// carga, un círculo vacío del mismo tamaño para que la fila no salte.
+export function PlayerAvatar({ id, size }: { id: string; label?: string; size: number }) {
+  const shown = useShownAvatar(id);
+  if (shown) return <Avatar id={shown} size={size} className="flex-none" />;
+  return <span aria-hidden className="flex-none rounded-full bg-white/10" style={{ width: size, height: size }} />;
 }
 
 // --- Modelo -----------------------------------------------------------------

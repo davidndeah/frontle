@@ -36,6 +36,8 @@ export type ShopTab = "coins" | "streak" | "photos";
 
 // Tarjeta de entrada a la tienda (Home y Perfil). Muestra el saldo y abre el
 // sheet. `balance === null` = aún cargando o sin wallet: se enseña la pista.
+// Entrada a la tienda desde el perfil: botón grande "Ver tienda" y accesos
+// directos a cada pestaña (monedas · fotos · congelador de racha).
 export function CoinShopCard({
   tr,
   balance,
@@ -43,23 +45,43 @@ export function CoinShopCard({
 }: {
   tr: ReturnType<typeof t>;
   balance: number | null;
-  onOpen: () => void;
+  onOpen: (tab: ShopTab) => void;
 }) {
+  const ts = tr.tienda;
+  const accesos: { tab: ShopTab; icon: string; label: string }[] = [
+    { tab: "coins", icon: "🪙", label: ts.tabs.coins },
+    { tab: "photos", icon: "🤖", label: ts.tabs.photos },
+    { tab: "streak", icon: "🧊", label: ts.tabs.streak },
+  ];
   return (
-    <section className="brutal rounded-2xl bg-surface p-4 flex items-center gap-3">
-      <span className="text-3xl" aria-hidden>🪙</span>
-      <div className="flex-1 min-w-0">
-        <div className="font-display font-bold text-white text-lg leading-tight">{tr.coins.shop}</div>
-        <div className="text-xs text-neutral-300 truncate">
-          {balance === null ? tr.coins.shopSub : tr.coins.balance(balance)}
+    <section className="brutal rounded-2xl bg-surface p-4 flex flex-col gap-3">
+      <div className="flex items-center gap-3">
+        <span className="text-3xl" aria-hidden>🛍️</span>
+        <div className="flex-1 min-w-0">
+          <div className="font-display font-bold text-white text-lg leading-tight">{ts.title}</div>
+          <div className="text-xs text-neutral-300 truncate">
+            {balance === null ? tr.coins.shopSub : tr.coins.balance(balance)}
+          </div>
         </div>
+        <button
+          onClick={() => onOpen("coins")}
+          className="brutal-sm brutal-press rounded-lg bg-gold px-4 py-2 text-xs font-bold text-surface flex-none"
+        >
+          {ts.open}
+        </button>
       </div>
-      <button
-        onClick={onOpen}
-        className="brutal-sm brutal-press rounded-lg bg-gold px-4 py-2 text-xs font-bold text-surface flex-none"
-      >
-        {tr.coins.buy}
-      </button>
+      <div className="grid grid-cols-3 gap-2">
+        {accesos.map((x) => (
+          <button
+            key={x.tab}
+            onClick={() => onOpen(x.tab)}
+            className="flex flex-col items-center gap-0.5 rounded-xl border border-lavender/25 bg-base/60 py-2 active:scale-95 transition"
+          >
+            <span className="text-xl" aria-hidden>{x.icon}</span>
+            <span className="text-[11px] font-bold text-white">{x.label}</span>
+          </button>
+        ))}
+      </div>
     </section>
   );
 }

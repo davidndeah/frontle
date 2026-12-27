@@ -50,7 +50,7 @@ import GlobeLoader, { withMinDelay } from "./components/GlobeLoader";
 import TxOverlay from "./components/TxOverlay";
 import { Podium, RankRow, RANK_GRID, PlayerAvatar, type LeaderEntry } from "./components/Leaderboard";
 import Avatar from "./components/Avatar";
-import { useAvatarChoice } from "./lib/avatarChoices";
+import { useShownAvatar } from "./lib/avatarChoices";
 import type { ShopTab } from "./components/CoinShop";
 import LevelSelect, { LEVEL_META } from "./components/LevelSelect";
 import { clearModeCoachSeen } from "./lib/onboarding";
@@ -267,7 +267,7 @@ export default function Frontle() {
   const [rankingLoading, setRankingLoading] = useState(true);
   const [myId, setMyId] = useState("");
   // Mi foto de perfil elegida (null = sin elegir: bandera de siempre).
-  const myAvatar = useAvatarChoice(myId);
+  const myAvatar = useShownAvatar(myId);
   // ¿La identidad actual vino del login por correo? Solo esas sesiones se
   // pueden cerrar: la wallet de MiniPay o de una extensión la inyecta el
   // navegador, y ofrecer "cerrar sesión" ahí sería un botón que no hace nada.
@@ -2387,8 +2387,9 @@ export default function Frontle() {
         {tab === "perfil" && (
           <>
             <section className="panel p-4 flex items-center gap-3">
-              {/* Foto de perfil: toca para abrir la tienda en Fotos. Sin foto
-                  elegida, la bandera de siempre con un lápiz. */}
+              {/* Foto de perfil: toca para cambiarla (tienda en Fotos). Todos
+                  tienen una: la elegida o la gratis "de nacimiento". Sin
+                  wallet todavía, la bandera de siempre. */}
               <button
                 onClick={() => { setShopTab("photos"); setShopOpen(true); }}
                 aria-label={tr.tienda.tapToChange}
@@ -2463,7 +2464,7 @@ export default function Frontle() {
               <StatCard v={prizes.length + weeklyPrizes.length} k={tr.statPrizes} color="#e879f9" />
             </div>
             {/* Tienda de monedas: entrada desde el perfil */}
-            <CoinShopCard tr={tr} balance={coinBalance} onOpen={() => { setShopTab("coins"); setShopOpen(true); }} />
+            <CoinShopCard tr={tr} balance={coinBalance} onOpen={(k) => { setShopTab(k); setShopOpen(true); }} />
             {/* Código de los videos de YouTube → monedas gratis */}
             <VideoCodeCard tr={tr} />
             {/* Racha v2: congelar / recuperar con monedas */}

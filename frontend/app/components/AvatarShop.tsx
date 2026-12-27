@@ -10,7 +10,8 @@
 import { useEffect, useState } from "react";
 import type { t } from "../lib/i18n";
 import Avatar from "./Avatar";
-import { AVATARS, type AvatarDef, type AvatarTier } from "../lib/avatars";
+import { AVATARS, defaultAvatarFor, type AvatarDef, type AvatarTier } from "../lib/avatars";
+import { xpPlayerId } from "../lib/xp";
 import {
   buyAvatarPaid,
   buyAvatarWithCoins,
@@ -45,7 +46,8 @@ export default function AvatarShop({
     void retryPendingAvatars().then(() => getAvatarStatus()).then((s) => {
       if (!alive) return;
       setStatus(s);
-      setSel(AVATARS.find((a) => a.id === s.current) ?? AVATARS[0]);
+      const cur = s.current ?? defaultAvatarFor(xpPlayerId());
+      setSel(AVATARS.find((a) => a.id === cur) ?? AVATARS[0]);
     });
     return () => {
       alive = false;
@@ -53,7 +55,8 @@ export default function AvatarShop({
   }, []);
 
   const owns = (a: AvatarDef) => a.tier === "free" || Boolean(status?.owned.includes(a.id));
-  const current = status?.current ?? null;
+  // Sin foto elegida, la gratis "de nacimiento" es la que está en uso.
+  const current = status ? status.current ?? defaultAvatarFor(xpPlayerId()) : null;
 
   async function refresh() {
     setStatus(await getAvatarStatus());
@@ -87,15 +90,6 @@ export default function AvatarShop({
     } finally {
       setBusy(false);
     }
-  }
-
-  async function reset() {
-    if (busy) return;
-    setBusy(true);
-    const r = await chooseAvatar(null);
-    setMsg(r === "ok" ? { text: ts.chosen, ok: true } : { text: ts.identity, ok: false });
-    await refresh();
-    setBusy(false);
   }
 
   const priceLabel = (a: AvatarDef) =>
@@ -182,11 +176,6 @@ export default function AvatarShop({
         </section>
       ))}
 
-      {current && (
-        <button onClick={reset} disabled={busy} className="self-center text-[11px] text-neutral-400 underline underline-offset-2">
-          {ts.reset}
-        </button>
-      )}
     </div>
   );
 }
