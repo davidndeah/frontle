@@ -16,9 +16,13 @@
 // ============================================================
 
 import type { ReactNode } from "react";
+import Avatar from "./Avatar";
+import { useAvatarChoice } from "../lib/avatarChoices";
 
 // --- Avatar -----------------------------------------------------------------
-// No hay fotos de perfil: la identidad es una wallet. Se genera un avatar con
+// Si el jugador eligió foto de perfil (Bordys de viaje, migración 0041), va
+// esa; las filas que se pintan juntas se piden en UNA consulta (avatarChoices).
+// Si no eligió ninguna, la identidad es una wallet y se genera un avatar con
 // la inicial sobre un color estable por jugador — la misma wallet saca siempre
 // el mismo color, así la tabla se vuelve reconocible de un vistazo.
 // La paleta es la del ícono de la app (public/icon.svg), como el GlobeLoader.
@@ -31,6 +35,8 @@ function avatarColor(id: string): string {
 }
 
 export function PlayerAvatar({ id, label, size }: { id: string; label: string; size: number }) {
+  const chosen = useAvatarChoice(id);
+  if (chosen) return <Avatar id={chosen} size={size} className="flex-none" />;
   // `[...label]` y no `label[0]`: un nombre que empiece por emoji o por una
   // letra fuera del plano básico se partiría a la mitad con índice directo.
   const ch = ([...label.trim()][0] ?? "?").toUpperCase();

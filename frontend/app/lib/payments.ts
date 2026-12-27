@@ -1062,9 +1062,12 @@ export async function purchaseCoinPack(
     onStep?: (step: PurchaseStep) => void;
     /** Se llama en cuanto la tx se emite, ANTES de esperar confirmación. */
     onSent?: (txHash: string) => void;
+    /** Etiqueta al final del calldata (p. ej. `avatarSuffix`). Sin ella es una
+     *  compra de monedas. */
+    dataSuffix?: `0x${string}`;
   } = {}
 ): Promise<{ res: PurchaseResult; txHash?: string; account?: string }> {
-  const { onStep, onSent } = opts;
+  const { onStep, onSent, dataSuffix } = opts;
   const active = getProvider();
   if (!active) return { res: "error" };
   // Fuera del try: el catch necesita saber si el dinero ya salió.
@@ -1099,6 +1102,7 @@ export async function purchaseCoinPack(
       abi: erc20Abi,
       functionName: "transfer",
       args: [COIN_TREASURY, wei],
+      ...(dataSuffix ? { dataSuffix } : {}),
       ...feeOpts,
     });
     // A partir de aquí el dinero YA salió: el hash se entrega antes de esperar
@@ -1122,6 +1126,15 @@ export async function purchaseCoinPack(
     }
     return { res: "error" };
   }
+}
+
+// --- Foto de perfil premium --------------------------------------------------
+// Mismo transfer a la tesorería, con "FRTL" 0x10 <slot> al final: así
+// `credit-coins` (kind "avatar") sabe qué foto es y nunca lo acredita como
+// monedas. Debe coincidir con AVATAR_PURPOSE de supabase/functions/credit-coins.
+const AVATAR_PURPOSE = "10";
+export function avatarSuffix(slot: number): `0x${string}` {
+  return `${DAILY_TAG}${AVATAR_PURPOSE}${slot.toString(16).padStart(2, "0")}`;
 }
 
 // --- Prueba de identidad (recuperar la wallet en este dispositivo) --------

@@ -22,8 +22,11 @@ export type AvatarTier = "free" | "coins" | "paid" | "earned";
 export interface AvatarDef {
   id: string;
   tier: AvatarTier;
-  /** Monedas (coins) o USD en stablecoin (paid). */
+  /** Monedas (coins) o USD en stablecoin (paid). Solo para mostrar: el precio
+   *  que vale es el de `avatar_catalog` (migración 0041), y deben coincidir. */
   price?: number;
+  /** Byte de la etiqueta del pago directo (paid), = avatar_catalog.slot. */
+  slot?: number;
   /** Cómo se gana (earned). */
   earn?: "pass" | "streak30" | "champion";
   /** Colores: fondo del círculo, cuerpo, orejas, luz de la antena. */
@@ -56,10 +59,10 @@ export const AVATARS: AvatarDef[] = [
   { id: "astronauta", tier: "coins", price: 80, bg: "#1e1b4b", body: "#f1f5f9", ear: "#94a3b8", led: "#38bdf8", extra: "astronaut" },
 
   // ---- Pago directo: ediciones premium ----
-  { id: "oro", tier: "paid", price: 0.5, bg: "#2e1065", body: "#eab308", ear: "#a16207", led: "#ffffff", extra: "gold" },
-  { id: "galaxia", tier: "paid", price: 0.5, bg: "#020617", body: "#1e1b4b", ear: "#6d28d9", led: "#f0abfc", extra: "galaxy" },
-  { id: "neon", tier: "paid", price: 0.35, bg: "#0a0a0a", body: "#0a0a0a", ear: "#ec4899", led: "#22d3ee", extra: "neon" },
-  { id: "diamante", tier: "paid", price: 0.75, bg: "#0c4a6e", body: "#a5f3fc", ear: "#0891b2", led: "#ffffff", extra: "diamond" },
+  { id: "oro", tier: "paid", price: 0.5, slot: 1, bg: "#2e1065", body: "#eab308", ear: "#a16207", led: "#ffffff", extra: "gold" },
+  { id: "galaxia", tier: "paid", price: 0.5, slot: 2, bg: "#020617", body: "#1e1b4b", ear: "#6d28d9", led: "#f0abfc", extra: "galaxy" },
+  { id: "neon", tier: "paid", price: 0.35, slot: 3, bg: "#0a0a0a", body: "#0a0a0a", ear: "#ec4899", led: "#22d3ee", extra: "neon" },
+  { id: "diamante", tier: "paid", price: 0.75, slot: 4, bg: "#0c4a6e", body: "#a5f3fc", ear: "#0891b2", led: "#ffffff", extra: "diamond" },
 
   // ---- Ganadas: no se venden ----
   { id: "viajero", tier: "earned", earn: "pass", bg: "#fdeec8", body: "#12102b", ear: "#8b5cf6", led: "#fcff52", extra: "traveler" },

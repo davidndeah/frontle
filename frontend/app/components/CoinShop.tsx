@@ -5,9 +5,13 @@
 //  Sheet con el saldo y los 3 paquetes. La compra es un transfer de USDT
 //  (requiere wallet); la acreditación la verifica el servidor. Se abre
 //  desde los modos de la liga cuando una pista no alcanza, o a demanda.
+//
+//  Tres pestañas: Monedas (lo de siempre), Racha (StreakCard: congelar y
+//  reparar) y Fotos (AvatarShop, fotos de perfil, migración 0041).
 // ============================================================
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import type { t } from "../lib/i18n";
 import {
   COIN_PACKS,
@@ -17,11 +21,18 @@ import {
   retryPendingCredit,
   type BuyStep,
   type CoinLot,
+  onCoinsChanged,
 } from "../lib/coins";
+import { hasLeagueIdentity } from "../lib/xp";
 import { getWeeklyMinPurchase, hasWalletProvider } from "../lib/payments";
 import { PRIVY_ENABLED } from "../lib/privy";
 import { EmailLoginButton } from "./PrivyLogin";
 import Sheet from "./Sheet";
+
+const StreakCard = dynamic(() => import("./StreakCard"), { ssr: false });
+const AvatarShop = dynamic(() => import("./AvatarShop"), { ssr: false });
+
+export type ShopTab = "coins" | "streak" | "photos";
 
 // Tarjeta de entrada a la tienda (Home y Perfil). Muestra el saldo y abre el
 // sheet. `balance === null` = aún cargando o sin wallet: se enseña la pista.
@@ -58,10 +69,13 @@ export default function CoinShop({
   open,
   onClose,
   z = 75,
+  initialTab = "coins",
 }: {
   tr: ReturnType<typeof t>;
   open: boolean;
   onClose: () => void;
+  /** Pestaña con la que se abre (p. ej. "photos" desde el perfil). */
+  initialTab?: ShopTab;
   /** z del overlay. Por defecto por ENCIMA del resto de diálogos (nombre 65,
    *  XP 70): la tienda casi siempre se abre desde otro, nunca debajo. */
   z?: number;
@@ -79,12 +93,20 @@ export default function CoinShop({
   // servidor no hay `window` y fuera de MiniPay la wallet embebida de Privy
   // aparece después del login.
   const [canBuy, setCanBuy] = useState(true);
+  const [tab, setTab] = useState<ShopTab>(initialTab);
 
   useEffect(() => {
     if (!open) return;
     setMsg(null);
+    setTab(initialTab);
     setCanBuy(hasWalletProvider());
     retryPendingCredit().then(() => getCoinBalance().then(setBalance));
+  }, [open, initialTab]);
+
+  // Gastos hechos en otras pestañas (racha, fotos) bajan el saldo de arriba.
+  useEffect(() => {
+    if (!open) return;
+    return onCoinsChanged(() => void getCoinBalance().then(setBalance));
   }, [open]);
 
   // Mínimo del contrato: por debajo, la compra revertiría. Se consulta una vez
@@ -127,24 +149,25 @@ export default function CoinShop({
   // Sin wallet no hay compra posible: antes se ofrecían los paquetes igual y
   // el intento moría en un "no se pudo completar, intenta de nuevo" que ni
   // era cierto ni ofrecía salida. Ahora se dice qué falta y se ofrece entrar.
-  if (!canBuy) {
-    return (
-      <Sheet onClose={onClose} label={tr.coins.shop} title={`🪙 ${tr.coins.shop}`} z={z}>
-        <p className="text-[11px] text-neutral-400">{tr.coins.blurb}</p>
-        <div className="flex flex-col items-center gap-3 py-5 text-center">
-          <span className="text-4xl" aria-hidden>🔌</span>
-          <p className="max-w-xs text-sm text-neutral-200">{tr.coins.needWallet}</p>
-          {PRIVY_ENABLED && (
-            <EmailLoginButton
-              onBeforeLogin={onClose}
-              label={tr.emailLogin}
-              className="brutal-sm brutal-press rounded-2xl bg-[#38bdf8] px-6 py-3 font-bold text-[#082f49]"
-            />
-          )}
-        </div>
-      </Sheet>
-    );
-  }
+  const needWallet = (
+    <div className="flex flex-col items-center gap-3 py-5 text-center">
+      <span className="text-4xl" aria-hidden>🔌</span>
+      <p className="max-w-xs text-sm text-neutral-200">{tr.coins.needWallet}</p>
+      {PRIVY_ENABLED && (
+        <EmailLoginButton
+          onBeforeLogin={onClose}
+          label={tr.emailLogin}
+          className="brutal-sm brutal-press rounded-2xl bg-[#38bdf8] px-6 py-3 font-bold text-[#082f49]"
+        />
+      )}
+    </div>
+  );
+
+  const TABS: { id: ShopTab; label: string; icon: string }[] = [
+    { id: "coins", label: tr.tienda.tabs.coins, icon: "🪙" },
+    { id: "streak", label: tr.tienda.tabs.streak, icon: "🔥" },
+    { id: "photos", label: tr.tienda.tabs.photos, icon: "🤖" },
+  ];
 
   return (
     <Sheet
@@ -153,13 +176,40 @@ export default function CoinShop({
       z={z}
       title={
         <div className="flex items-baseline justify-between gap-2 mb-1">
-          <h3 className="text-white font-bold text-base">🪙 {tr.coins.shop}</h3>
+          <h3 className="text-white font-bold text-base">🛍️ {tr.tienda.title}</h3>
           <span className="text-sm font-mono tabular-nums text-amber-200">
             {balance === null ? "…" : tr.coins.balance(balance)}
           </span>
         </div>
       }
     >
+      <div role="tablist" className="mb-3 grid grid-cols-3 gap-1.5">
+        {TABS.map((x) => (
+          <button
+            key={x.id}
+            role="tab"
+            aria-selected={tab === x.id}
+            onClick={() => setTab(x.id)}
+            className={`brutal-sm brutal-press rounded-lg py-1.5 text-xs font-bold ${
+              tab === x.id ? "bg-gold text-surface" : "bg-surface text-neutral-200"
+            }`}
+          >
+            <span aria-hidden>{x.icon}</span> {x.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "streak" && <StreakCard tr={tr} />}
+      {tab === "photos" && (hasLeagueIdentity()
+        ? <AvatarShop tr={tr} balance={balance} onGoCoins={() => setTab("coins")} />
+        : needWallet)}
+      {tab === "coins" && !canBuy && (
+        <>
+          <p className="text-[11px] text-neutral-400">{tr.coins.blurb}</p>
+          {needWallet}
+        </>
+      )}
+      {tab === "coins" && canBuy && (<>
       <p className="text-[11px] text-neutral-400 mb-3">{tr.coins.blurb}</p>
 
       <div className="flex flex-col gap-2">
@@ -224,6 +274,7 @@ export default function CoinShop({
       {msg && (
         <p className={`text-center text-sm mt-3 ${msg.ok ? "text-emerald-400" : "text-rose-400"}`}>{msg.text}</p>
       )}
+      </>)}
     </Sheet>
   );
 }

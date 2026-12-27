@@ -49,6 +49,9 @@ import { signalMiniAppReady } from "./lib/farcaster";
 import GlobeLoader, { withMinDelay } from "./components/GlobeLoader";
 import TxOverlay from "./components/TxOverlay";
 import { Podium, RankRow, RANK_GRID, PlayerAvatar, type LeaderEntry } from "./components/Leaderboard";
+import Avatar from "./components/Avatar";
+import { useAvatarChoice } from "./lib/avatarChoices";
+import type { ShopTab } from "./components/CoinShop";
 import LevelSelect, { LEVEL_META } from "./components/LevelSelect";
 import { clearModeCoachSeen } from "./lib/onboarding";
 import NavIcon from "./components/NavIcons";
@@ -263,6 +266,8 @@ export default function Frontle() {
   // solo estaba pendiente.
   const [rankingLoading, setRankingLoading] = useState(true);
   const [myId, setMyId] = useState("");
+  // Mi foto de perfil elegida (null = sin elegir: bandera de siempre).
+  const myAvatar = useAvatarChoice(myId);
   // ¿La identidad actual vino del login por correo? Solo esas sesiones se
   // pueden cerrar: la wallet de MiniPay o de una extensión la inyecta el
   // navegador, y ofrecer "cerrar sesión" ahí sería un botón que no hace nada.
@@ -327,6 +332,8 @@ export default function Frontle() {
   const [weeklyPot, setWeeklyPot] = useState<number | null>(null);
   // Tienda de monedas: sheet compartido (Home + Perfil) y saldo cacheado.
   const [shopOpen, setShopOpen] = useState(false);
+  // Pestaña con la que se abre la tienda (el perfil la abre en Fotos).
+  const [shopTab, setShopTab] = useState<ShopTab>("coins");
   const [coinBalance, setCoinBalance] = useState<number | null>(null);
   const refreshCoins = useCallback(() => {
     void loadCoins().then((m) => m.retryPendingCredit().then(() => m.getCoinBalance().then(setCoinBalance))).catch(() => {});
@@ -2380,9 +2387,22 @@ export default function Frontle() {
         {tab === "perfil" && (
           <>
             <section className="panel p-4 flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-base border border-lavender/30 flex items-center justify-center overflow-hidden">
-                {ipCountry ? <Flag code={ipCountry} size={30} /> : <span className="text-xl">👤</span>}
-              </div>
+              {/* Foto de perfil: toca para abrir la tienda en Fotos. Sin foto
+                  elegida, la bandera de siempre con un lápiz. */}
+              <button
+                onClick={() => { setShopTab("photos"); setShopOpen(true); }}
+                aria-label={tr.tienda.tapToChange}
+                className="relative flex-none active:scale-95 transition"
+              >
+                {myAvatar ? (
+                  <Avatar id={myAvatar} size={48} />
+                ) : (
+                  <span className="w-12 h-12 rounded-xl bg-base border border-lavender/30 flex items-center justify-center overflow-hidden">
+                    {ipCountry ? <Flag code={ipCountry} size={30} /> : <span className="text-xl">👤</span>}
+                  </span>
+                )}
+                <span className="absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full border-2 border-deep bg-gold text-[10px]" aria-hidden>🤖</span>
+              </button>
               <div className="flex-1 min-w-0">
                 {editingName ? (
                   <form
@@ -2443,7 +2463,7 @@ export default function Frontle() {
               <StatCard v={prizes.length + weeklyPrizes.length} k={tr.statPrizes} color="#e879f9" />
             </div>
             {/* Tienda de monedas: entrada desde el perfil */}
-            <CoinShopCard tr={tr} balance={coinBalance} onOpen={() => setShopOpen(true)} />
+            <CoinShopCard tr={tr} balance={coinBalance} onOpen={() => { setShopTab("coins"); setShopOpen(true); }} />
             {/* Código de los videos de YouTube → monedas gratis */}
             <VideoCodeCard tr={tr} />
             {/* Racha v2: congelar / recuperar con monedas */}
@@ -3008,7 +3028,7 @@ export default function Frontle() {
           devolviera null. La tienda reinicia su estado al abrir, así que
           desmontarla al cerrar no pierde nada. */}
       {shopOpen && (
-        <CoinShop tr={tr} open={shopOpen} onClose={() => { setShopOpen(false); refreshCoins(); }} />
+        <CoinShop tr={tr} open={shopOpen} initialTab={shopTab} onClose={() => { setShopOpen(false); setShopTab("coins"); refreshCoins(); }} />
       )}
 
       {/* Menú de Bordy (FAB): reusa la tienda real de arriba, no una propia. */}
