@@ -5,6 +5,9 @@
 //
 //   · (sin kind) COMPRA DE MONEDAS — acredita el paquete y encola el monto
 //     completo para el pot SEMANAL (FrontleWeekly.fundPot).
+//   · kind = "avatar" — FOTO DE PERFIL premium (etiqueta "FRTL" 0x10 <slot>).
+//     El dinero se queda en la tesorería (no va a ningún pot) y la foto la
+//     entrega `grant_paid_avatar` (migración 0041), que valida slot y precio.
 //   · kind = "daily" — PISTA o REINTENTO del juego diario. No acredita nada
 //     (el cliente ya mostró la pista); encola el monto menos la parte del
 //     protocolo para el pot DIARIO (FrontleGame.fundPot). Es el mismo
@@ -67,6 +70,9 @@ const DAILY_PURPOSES: Record<string, string> = {
 // del juego se lee en posición fija, no al final del calldata.
 const TRANSFER_INPUT_LEN = 2 + (4 + 64) * 2;
 const TAGGED_INPUT_LEN = TRANSFER_INPUT_LEN + 10;
+// Foto de perfil premium: propósito 0x10 + 1 byte de slot (avatar_catalog.slot).
+// Debe coincidir con AVATAR_PURPOSE en frontend/app/lib/payments.ts.
+const AVATAR_PURPOSE = "10";
 
 const PACKS: Record<string, number> = { "500000": 50, "1000000": 110, "2500000": 300 }; // wei USDT → 🪙
 
@@ -170,6 +176,17 @@ async function forwardAll(supa: SupabaseClient, rpcUrl: string, treasury: string
   await forwardPending(supa, rpcUrl, treasury, "daily", Deno.env.get("GAME_ADDRESS") ?? "");
 }
 
+// La tx prueba que quien paga controla la wallet: su dispositivo pasa a ser
+// el dueño de la identidad de gasto (recuperación cross-device).
+async function bindSecret(supa: SupabaseClient, payer: string, secret: unknown): Promise<void> {
+  if (typeof secret !== "string" || secret.length < 16) return;
+  const hashBuf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret));
+  const secretHash = Array.from(new Uint8Array(hashBuf), (b) => b.toString(16).padStart(2, "0")).join("");
+  await supa
+    .from("player_secrets")
+    .upsert({ player_id: payer, secret_hash: secretHash, updated_at: new Date().toISOString() }, { onConflict: "player_id" });
+}
+
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
@@ -220,6 +237,37 @@ Deno.serve(async (req) => {
       directTransfer && input.length >= TAGGED_INPUT_LEN &&input.slice(TRANSFER_INPUT_LEN, TRANSFER_INPUT_LEN + 8) === DAILY_TAG;
 
     const supa = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+
+    // ---- Foto de perfil premium ---------------------------------------------
+    if (kind === "avatar") {
+      if (!taggedDaily || input.slice(TRANSFER_INPUT_LEN + 8, TAGGED_INPUT_LEN) !== AVATAR_PURPOSE) {
+        return json(400, { error: "la tx no es un pago de foto de perfil" });
+      }
+      const slot = parseInt(input.slice(TAGGED_INPUT_LEN, TAGGED_INPUT_LEN + 2), 16);
+      if (!Number.isInteger(slot) || slot < 1) return json(400, { error: "foto inválida" });
+      const wei = BigInt(`0x${input.slice(74, 138)}`);
+      // Transfer directo: quien paga es quien firma la tx.
+      const payer = String(tx.from ?? "").toLowerCase();
+      if (!isAddress(payer)) return json(400, { error: "pagador inválido" });
+      // Sin bindSecret: el hash es público y la foto ya queda elegida sola; no
+      // hace falta (re)ligar la identidad de gasto con un pago ajeno.
+      const { data, error } = await supa.rpc("grant_paid_avatar", {
+        p_player: payer,
+        p_slot: slot,
+        p_wei: wei.toString(),
+        p_ref: ref,
+      });
+      if (error) {
+        console.error("[credit-coins] no se pudo entregar la foto:", txHash, error);
+        return json(500, { error: "no se pudo registrar" });
+      }
+      const status = String(data?.status ?? "");
+      if (status === "bad_slot" || status === "underpaid") {
+        console.error("[credit-coins] pago de foto rechazado:", txHash, status, slot, wei);
+        return json(400, { error: status });
+      }
+      return json(200, { ok: true, avatar: data?.avatar, player: payer, alreadyOwned: status === "owned" });
+    }
 
     // ---- Pista / reintento del juego diario --------------------------------
     if (kind === "daily") {
@@ -293,13 +341,7 @@ Deno.serve(async (req) => {
     // Recuperación cross-device: la tx prueba que quien compra controla la
     // wallet, así que su dispositivo pasa a ser el dueño de la identidad de
     // gasto. Sin esto, cambiar de teléfono dejaría las monedas inutilizables.
-    if (typeof secret === "string" && secret.length >= 16) {
-      const hashBuf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret));
-      const secretHash = Array.from(new Uint8Array(hashBuf), (b) => b.toString(16).padStart(2, "0")).join("");
-      await supa
-        .from("player_secrets")
-        .upsert({ player_id: payer, secret_hash: secretHash, updated_at: new Date().toISOString() }, { onConflict: "player_id" });
-    }
+    await bindSecret(supa, payer, secret);
 
     const { error } = await supa.from("coin_ledger").insert({
       player_id: payer,

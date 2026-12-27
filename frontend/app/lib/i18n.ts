@@ -378,6 +378,28 @@ type Dict = {
   // Popup de agradecimiento (una vez): comunidad + redes.
   gracias: { title: string; body: string; prizes: string; follow: string; x: string; youtube: string; close: string };
   // Pase de bienvenida (migración 0040): tarjeta de 8 sellos.
+  // Tienda (monedas · racha · fotos de perfil, migración 0041).
+  tienda: {
+    title: string;
+    tabs: { coins: string; streak: string; photos: string };
+    photosSub: string;
+    groups: { free: string; coins: string; paid: string; earned: string };
+    names: Record<string, string>;
+    earn: { pass: string; streak30: string; champion: string };
+    use: string;
+    inUse: string;
+    locked: string;
+    free: string;
+    bought: string;
+    chosen: string;
+    noCoins: string;
+    identity: string;
+    owned: string;
+    pending: string;
+    paidNote: string;
+    tapToChange: string;
+    reset: string;
+  };
   pase: {
     title: string;
     sub: (total: number) => string;
@@ -1007,6 +1029,27 @@ const STRINGS: Record<Locale, Dict> = {
     myCountry: "Mi país",
     navidad: { greeting: "¡Felices fiestas! 🎄 Frontle se viste de Navidad hasta el 10 de enero. ¿Jugamos el reto de hoy?", splash: "¡Felices fiestas! 🎄", toggle: "Modo navidad", hint: "Nieve y gorro de Bordy hasta el 10 de enero." },
     gracias: { title: "¡Gracias por ser parte de Frontle! 💚", body: "Ya somos más de 10.000 jugadores recorriendo el mapa contigo. Gracias por jugar cada día.", prizes: "🏆 Y seguimos entregando premios todas las semanas.", follow: "Síguenos para enterarte de retos, premios y códigos:", x: "Síguenos en X", youtube: "Míranos en YouTube", close: "¡A jugar!" },
+    tienda: {
+      title: "Tienda",
+      tabs: { coins: "Monedas", streak: "Racha", photos: "Fotos" },
+      photosSub: "Tu foto de perfil se ve en los rankings.",
+      groups: { free: "Gratis", coins: "Con monedas", paid: "Premium", earned: "Solo se ganan" },
+      names: { clasico: "Clásico", lavanda: "Lavanda", menta: "Menta", coral: "Coral", cielo: "Cielo", limon: "Limón", explorador: "Explorador", aviador: "Aviador", montanista: "Montañista", marinero: "Marinero", vueltiao: "Vueltiao", astronauta: "Astronauta", oro: "Oro", galaxia: "Galaxia", neon: "Neón", diamante: "Diamante", viajero: "Viajero", fuego: "Fuego", campeon: "Campeón" },
+      earn: { pass: "Completa el pase de bienvenida", streak30: "Llega a una racha de 30 días", champion: "Gana una liga semanal" },
+      use: "Usar",
+      inUse: "En uso",
+      locked: "Bloqueada",
+      free: "Gratis",
+      bought: "¡Es tuya! Ya se ve en los rankings.",
+      chosen: "Foto actualizada.",
+      noCoins: "Te faltan monedas. Consíguelas en la pestaña Monedas.",
+      identity: "Este dispositivo no está verificado como dueño de tu cuenta.",
+      owned: "Esa foto ya es tuya.",
+      pending: "Pago recibido: tu foto llegará en unos segundos.",
+      paidNote: "Pago único en USDT. No va al bote: apoya a Frontle.",
+      tapToChange: "Cambiar foto",
+      reset: "Quitar foto",
+    },
     pase: {
       title: "🎟️ Pase de bienvenida",
       sub: (t) => `Un sello por cada día que juegues el reto · ${t} 🪙 en total`,
@@ -1628,6 +1671,27 @@ En Modos → Duelos escribe el código.`),
     myCountry: "My country",
     navidad: { greeting: "Happy holidays! 🎄 Frontle is dressed up for Christmas until January 10. Ready for today's challenge?", splash: "Happy holidays! 🎄", toggle: "Christmas mode", hint: "Snow and Bordy's hat until January 10." },
     gracias: { title: "Thanks for being part of Frontle! 💚", body: "We are now more than 10,000 players exploring the map with you. Thanks for playing every day.", prizes: "🏆 And we keep handing out prizes every week.", follow: "Follow us for challenges, prizes and codes:", x: "Follow us on X", youtube: "Watch us on YouTube", close: "Let's play!" },
+    tienda: {
+      title: "Shop",
+      tabs: { coins: "Coins", streak: "Streak", photos: "Photos" },
+      photosSub: "Your profile photo shows up in the rankings.",
+      groups: { free: "Free", coins: "With coins", paid: "Premium", earned: "Earned only" },
+      names: { clasico: "Classic", lavanda: "Lavender", menta: "Mint", coral: "Coral", cielo: "Sky", limon: "Lemon", explorador: "Explorer", aviador: "Aviator", montanista: "Mountaineer", marinero: "Sailor", vueltiao: "Vueltiao", astronauta: "Astronaut", oro: "Gold", galaxia: "Galaxy", neon: "Neon", diamante: "Diamond", viajero: "Traveler", fuego: "Fire", campeon: "Champion" },
+      earn: { pass: "Complete the welcome pass", streak30: "Reach a 30-day streak", champion: "Win a weekly league" },
+      use: "Use",
+      inUse: "In use",
+      locked: "Locked",
+      free: "Free",
+      bought: "It's yours! It already shows in the rankings.",
+      chosen: "Photo updated.",
+      noCoins: "Not enough coins. Get some in the Coins tab.",
+      identity: "This device isn't verified as the owner of your account.",
+      owned: "You already own that photo.",
+      pending: "Payment received: your photo will arrive in a few seconds.",
+      paidNote: "One-time payment in USDT. It doesn't go to the pot: it supports Frontle.",
+      tapToChange: "Change photo",
+      reset: "Remove photo",
+    },
     pase: {
       title: "🎟️ Welcome pass",
       sub: (t) => `One stamp for each day you play the challenge · ${t} 🪙 in total`,
@@ -2251,6 +2315,27 @@ Go to Modes → Duels and enter the code.`),
     myCountry: "Meu país",
     navidad: { greeting: "Boas festas! 🎄 O Frontle está vestido de Natal até 10 de janeiro. Bora jogar o desafio de hoje?", splash: "Boas festas! 🎄", toggle: "Modo Natal", hint: "Neve e gorro do Bordy até 10 de janeiro." },
     gracias: { title: "Obrigado por fazer parte do Frontle! 💚", body: "Já somos mais de 10.000 jogadores explorando o mapa com você. Obrigado por jogar todo dia.", prizes: "🏆 E seguimos entregando prêmios toda semana.", follow: "Siga a gente para saber de desafios, prêmios e códigos:", x: "Siga no X", youtube: "Assista no YouTube", close: "Bora jogar!" },
+    tienda: {
+      title: "Loja",
+      tabs: { coins: "Moedas", streak: "Sequência", photos: "Fotos" },
+      photosSub: "Sua foto de perfil aparece nos rankings.",
+      groups: { free: "Grátis", coins: "Com moedas", paid: "Premium", earned: "Só se ganham" },
+      names: { clasico: "Clássico", lavanda: "Lavanda", menta: "Menta", coral: "Coral", cielo: "Céu", limon: "Limão", explorador: "Explorador", aviador: "Aviador", montanista: "Montanhista", marinero: "Marinheiro", vueltiao: "Vueltiao", astronauta: "Astronauta", oro: "Ouro", galaxia: "Galáxia", neon: "Neon", diamante: "Diamante", viajero: "Viajante", fuego: "Fogo", campeon: "Campeão" },
+      earn: { pass: "Complete o passe de boas-vindas", streak30: "Chegue a uma sequência de 30 dias", champion: "Vença uma liga semanal" },
+      use: "Usar",
+      inUse: "Em uso",
+      locked: "Bloqueada",
+      free: "Grátis",
+      bought: "É sua! Já aparece nos rankings.",
+      chosen: "Foto atualizada.",
+      noCoins: "Faltam moedas. Consiga na aba Moedas.",
+      identity: "Este aparelho não está verificado como dono da sua conta.",
+      owned: "Essa foto já é sua.",
+      pending: "Pagamento recebido: sua foto chega em alguns segundos.",
+      paidNote: "Pagamento único em USDT. Não vai para o prêmio: apoia o Frontle.",
+      tapToChange: "Trocar foto",
+      reset: "Remover foto",
+    },
     pase: {
       title: "🎟️ Passe de boas-vindas",
       sub: (t) => `Um selo por cada dia que você jogar o desafio · ${t} 🪙 no total`,
@@ -2872,6 +2957,27 @@ Em Modos → Duelos digite o código.`),
     myCountry: "Mon pays",
     navidad: { greeting: "Joyeuses fêtes ! 🎄 Frontle se met à l'heure de Noël jusqu'au 10 janvier. On joue le défi du jour ?", splash: "Joyeuses fêtes ! 🎄", toggle: "Mode Noël", hint: "Neige et bonnet de Bordy jusqu'au 10 janvier." },
     gracias: { title: "Merci de faire partie de Frontle ! 💚", body: "Nous sommes déjà plus de 10 000 joueurs à parcourir la carte avec toi. Merci de jouer chaque jour.", prizes: "🏆 Et nous continuons de remettre des prix chaque semaine.", follow: "Suis-nous pour les défis, les prix et les codes :", x: "Suis-nous sur X", youtube: "Regarde-nous sur YouTube", close: "On joue !" },
+    tienda: {
+      title: "Boutique",
+      tabs: { coins: "Pièces", streak: "Série", photos: "Photos" },
+      photosSub: "Ta photo de profil apparaît dans les classements.",
+      groups: { free: "Gratuites", coins: "Avec des pièces", paid: "Premium", earned: "À gagner" },
+      names: { clasico: "Classique", lavanda: "Lavande", menta: "Menthe", coral: "Corail", cielo: "Ciel", limon: "Citron", explorador: "Explorateur", aviador: "Aviateur", montanista: "Alpiniste", marinero: "Marin", vueltiao: "Vueltiao", astronauta: "Astronaute", oro: "Or", galaxia: "Galaxie", neon: "Néon", diamante: "Diamant", viajero: "Voyageur", fuego: "Feu", campeon: "Champion" },
+      earn: { pass: "Termine le pass de bienvenue", streak30: "Atteins une série de 30 jours", champion: "Gagne une ligue hebdomadaire" },
+      use: "Utiliser",
+      inUse: "Utilisée",
+      locked: "Verrouillée",
+      free: "Gratuite",
+      bought: "Elle est à toi ! Elle apparaît déjà dans les classements.",
+      chosen: "Photo mise à jour.",
+      noCoins: "Pas assez de pièces. Obtiens-en dans l'onglet Pièces.",
+      identity: "Cet appareil n'est pas vérifié comme propriétaire de ton compte.",
+      owned: "Cette photo est déjà à toi.",
+      pending: "Paiement reçu : ta photo arrive dans quelques secondes.",
+      paidNote: "Paiement unique en USDT. Il ne va pas à la cagnotte : il soutient Frontle.",
+      tapToChange: "Changer de photo",
+      reset: "Retirer la photo",
+    },
     pase: {
       title: "🎟️ Pass de bienvenue",
       sub: (t) => `Un tampon pour chaque jour où tu joues le défi · ${t} 🪙 au total`,
