@@ -418,15 +418,25 @@ Deno.serve(async (req) => {
       // Bono de regreso (migración 0039): +5 🪙 a quien vuelve al día
       // siguiente de su primer reto. 'tomorrow' = primer día: el cliente le
       // promete el bono. Igual que el XP, un fallo aquí no tumba la marca.
+      // Pase de bienvenida (0040): el cliente que lo conoce manda pass:true y
+      // recibe el sello en vez del bono de regreso (el sello 2 ya lo incluye).
+      // Un cliente sin pase (main) sigue con el bono de regreso.
       let returnBonus = "no";
+      let pass: unknown = null;
       try {
-        const { data: rb, error: rbErr } = await supabase.rpc("grant_return_bonus", { p_player: s.player_id, p_day: s.day });
-        if (rbErr) throw rbErr;
-        returnBonus = String(rb ?? "no");
+        if (body.pass === true) {
+          const { data: ps, error: psErr } = await supabase.rpc("grant_pass_stamp", { p_player: s.player_id, p_day: s.day });
+          if (psErr) throw psErr;
+          pass = ps ?? null;
+        } else {
+          const { data: rb, error: rbErr } = await supabase.rpc("grant_return_bonus", { p_player: s.player_id, p_day: s.day });
+          if (rbErr) throw rbErr;
+          returnBonus = String(rb ?? "no");
+        }
       } catch (e) {
-        console.error("[game] bono de regreso:", e);
+        console.error("[game] bono de regreso / pase:", e);
       }
-      return json({ ok: true, countries: r.countries, timeMs, optimal: c.optimal, xp, returnBonus });
+      return json({ ok: true, countries: r.countries, timeMs, optimal: c.optimal, xp, returnBonus, pass });
     }
 
     if (action === "xp_start") {

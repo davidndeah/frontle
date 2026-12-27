@@ -8,6 +8,7 @@
 // ============================================================
 
 import type { Difficulty } from "./game";
+import type { PassResult } from "./welcomePass";
 
 // Primer día (YYYYMMDD UTC) servido por el servidor. Los días anteriores se
 // jugaron con el reto determinista y siguen así (ranking y pot ya cerrados).
@@ -113,19 +114,22 @@ export async function finishServerGame(
   countryCode: string,
   name: string | undefined,
   usedHints: boolean
-): Promise<{ ok: true; countries: number; timeMs: number; xp: number; returnBonus: ReturnBonus } | { ok: false; error: string }> {
-  const r = await call<{ countries: number; timeMs: number; xp?: number; returnBonus?: string }>({
+): Promise<{ ok: true; countries: number; timeMs: number; xp: number; returnBonus: ReturnBonus; pass: PassResult | null } | { ok: false; error: string }> {
+  const r = await call<{ countries: number; timeMs: number; xp?: number; returnBonus?: string; pass?: PassResult | null }>({
     action: "finish",
     sessionId,
     chain,
     pauses,
     countryCode,
     usedHints,
+    // Pase de bienvenida (0040): con esto el servidor pone el sello del día.
+    pass: true,
     ...(name ? { name } : {}),
   });
   // `xp`: XP del diario que el servidor otorgó al cerrar (0 si ya lo tenía).
   // `returnBonus`: bono de regreso (migración 0039). "granted" = acaba de
   // ganar las monedas por volver; "tomorrow" = primer día, que vuelva mañana.
   const rb = r.ok && (r.data.returnBonus === "granted" || r.data.returnBonus === "tomorrow") ? r.data.returnBonus : null;
-  return r.ok ? { ok: true, countries: r.data.countries, timeMs: r.data.timeMs, xp: Number(r.data.xp) || 0, returnBonus: rb } : r;
+  const pass = r.ok && r.data.pass && typeof r.data.pass === "object" ? (r.data.pass as PassResult) : null;
+  return r.ok ? { ok: true, countries: r.data.countries, timeMs: r.data.timeMs, xp: Number(r.data.xp) || 0, returnBonus: rb, pass } : r;
 }

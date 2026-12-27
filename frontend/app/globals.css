@@ -1660,3 +1660,86 @@ body {
   .reto-brillo, .reto-cinta { animation: none; }
   .reto-cta::after { display: none; }
 }
+
+/* ---- Pase de bienvenida: tarjeta de sellos (0040) ----
+   Papel crema con perforado de boleto; sellos de tinta inclinados. El sello
+   nuevo cae de golpe (escala + giro), deja una onda y suelta sus monedas.
+   La casilla siguiente late. Solo transform/opacity. */
+.pase-tarjeta {
+  background:
+    radial-gradient(circle at 18% 12%, rgba(252, 255, 82, 0.22), transparent 45%),
+    linear-gradient(160deg, #fff8e7 0%, #fdeec8 100%);
+  padding-left: 1.6rem;
+  animation: pase-entra 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.pase-perforado {
+  position: absolute;
+  left: 0.45rem;
+  top: 0.6rem;
+  bottom: 0.6rem;
+  width: 0.5rem;
+  background: radial-gradient(circle, var(--deep) 2.2px, transparent 2.6px) 0 0 / 0.5rem 0.75rem repeat-y;
+  opacity: 0.18;
+}
+@keyframes pase-entra {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+.pase-casilla {
+  border: 2px dashed rgba(13, 4, 32, 0.22);
+  background: rgba(13, 4, 32, 0.035);
+}
+.pase-casilla-premio {
+  border: 2.5px solid #d97706;
+  background: radial-gradient(circle, rgba(252, 255, 82, 0.55), rgba(251, 191, 36, 0.25));
+}
+.pase-siguiente {
+  border-color: #6c2bd9;
+  animation: pase-late 1.4s ease-in-out infinite;
+}
+@keyframes pase-late {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(108, 43, 217, 0.35); }
+  50% { transform: scale(1.06); box-shadow: 0 0 0 6px rgba(108, 43, 217, 0); }
+}
+.sello-tinta {
+  position: absolute;
+  inset: 3%;
+  display: block;
+  transform: rotate(var(--giro, 0deg));
+  mix-blend-mode: multiply;
+}
+.sello-golpe { animation: sello-golpe 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) 0.35s both; }
+@keyframes sello-golpe {
+  0% { opacity: 0; transform: scale(2.6) rotate(calc(var(--giro, 0deg) - 28deg)); }
+  55% { opacity: 1; transform: scale(0.88) rotate(var(--giro, 0deg)); }
+  75% { transform: scale(1.06) rotate(var(--giro, 0deg)); }
+  100% { opacity: 1; transform: scale(1) rotate(var(--giro, 0deg)); }
+}
+.sello-onda {
+  position: absolute;
+  inset: 0;
+  border: 3px solid;
+  border-radius: 9999px;
+  opacity: 0;
+  animation: sello-onda 0.7s ease-out 0.62s both;
+}
+@keyframes sello-onda {
+  0% { opacity: 0.7; transform: scale(0.9); }
+  100% { opacity: 0; transform: scale(1.7); }
+}
+.sello-moneda {
+  transform: translate(-50%, 0);
+  opacity: 0;
+  animation: sello-moneda 1.6s ease-out 0.8s both;
+}
+@keyframes sello-moneda {
+  0% { opacity: 0; transform: translate(-50%, 6px) scale(0.6); }
+  20% { opacity: 1; transform: translate(-50%, -6px) scale(1.1); }
+  70% { opacity: 1; transform: translate(-50%, -18px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -30px) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pase-tarjeta, .pase-siguiente, .sello-golpe, .sello-onda { animation: none; }
+  .sello-golpe { opacity: 1; }
+  .sello-moneda { animation: none; opacity: 1; transform: translate(-50%, -14px); }
+}

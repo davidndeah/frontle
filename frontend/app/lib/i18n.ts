@@ -400,6 +400,7 @@ type Dict = {
     open: string;
     reset: string;
   };
+  // Pase de bienvenida (migración 0040): tarjeta de 8 sellos.
   pase: {
     title: string;
     sub: (total: number) => string;
