@@ -176,15 +176,22 @@ async function forwardAll(supa: SupabaseClient, rpcUrl: string, treasury: string
   await forwardPending(supa, rpcUrl, treasury, "daily", Deno.env.get("GAME_ADDRESS") ?? "");
 }
 
-// La tx prueba que quien paga controla la wallet: su dispositivo pasa a ser
-// el dueño de la identidad de gasto (recuperación cross-device).
+// Liga el secret SOLO si la wallet aún no tiene uno (primera escritura gana,
+// como claim_secret). Antes lo sobrescribía, y eso era un robo: el hash de la
+// tx es público, así que cualquiera podía mandar la compra de otro con SU
+// secret y quedarse con la identidad de gasto (las monedas) de la víctima.
+// Cambiar de teléfono se resuelve con recover_secret (game/identity.ts), cuya
+// tx lleva el sha256 del secret y solo la puede emitir el dueño de la wallet.
 async function bindSecret(supa: SupabaseClient, payer: string, secret: unknown): Promise<void> {
   if (typeof secret !== "string" || secret.length < 16) return;
   const hashBuf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret));
   const secretHash = Array.from(new Uint8Array(hashBuf), (b) => b.toString(16).padStart(2, "0")).join("");
   await supa
     .from("player_secrets")
-    .upsert({ player_id: payer, secret_hash: secretHash, updated_at: new Date().toISOString() }, { onConflict: "player_id" });
+    .upsert(
+      { player_id: payer, secret_hash: secretHash, updated_at: new Date().toISOString() },
+      { onConflict: "player_id", ignoreDuplicates: true },
+    );
 }
 
 const json = (status: number, body: unknown) =>
@@ -338,9 +345,8 @@ Deno.serve(async (req) => {
     const coins = PACKS[wei.toString()] ?? Number(wei / 10_000n);
     if (coins <= 0) return json(400, { error: "monto demasiado pequeño" });
 
-    // Recuperación cross-device: la tx prueba que quien compra controla la
-    // wallet, así que su dispositivo pasa a ser el dueño de la identidad de
-    // gasto. Sin esto, cambiar de teléfono dejaría las monedas inutilizables.
+    // Si la wallet todavía no tiene identidad de gasto, la de este dispositivo.
+    // Nunca reemplaza una existente (ver bindSecret).
     await bindSecret(supa, payer, secret);
 
     const { error } = await supa.from("coin_ledger").insert({
