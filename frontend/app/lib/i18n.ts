@@ -604,6 +604,8 @@ type Dict = {
     live: string;
     closesIn: (time: string) => string;
     potLabel: string;
+    // Premio de la liga semanal, junto al del día en el reto (rótulo corto).
+    weekPotLabel: string;
     countryCount: (n: number) => string;
     freeTitle: string;
     freeSub: string;
@@ -1304,6 +1306,7 @@ En Modos → Duelos escribe el código.`),
       live: "En juego",
       closesIn: (time) => `Cierra en ${time}`,
       potLabel: "Premio del día",
+      weekPotLabel: "Premio semanal",
       countryCount: (n) => `${n} países`,
       freeTitle: "Gana experiencia",
       freeSub: "otros modos de juego",
@@ -1947,6 +1950,7 @@ Go to Modes → Duels and enter the code.`),
       live: "Live",
       closesIn: (time) => `Closes in ${time}`,
       potLabel: "Today's prize",
+      weekPotLabel: "Weekly prize",
       countryCount: (n) => `${n} countries`,
       freeTitle: "Earn experience",
       freeSub: "other game modes",
@@ -2592,6 +2596,7 @@ Em Modos → Duelos digite o código.`),
       live: "Em jogo",
       closesIn: (time) => `Fecha em ${time}`,
       potLabel: "Prêmio de hoje",
+      weekPotLabel: "Prêmio semanal",
       countryCount: (n) => `${n} países`,
       freeTitle: "Ganhe experiência",
       freeSub: "outros modos de jogo",
@@ -3235,6 +3240,7 @@ Dans Modes → Duels, saisis le code.`),
       live: "En cours",
       closesIn: (time) => `Ferme dans ${time}`,
       potLabel: "Prix du jour",
+      weekPotLabel: "Prix hebdo",
       countryCount: (n) => `${n} pays`,
       freeTitle: "Gagne de l'expérience",
       freeSub: "autres modes de jeu",
