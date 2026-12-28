@@ -206,6 +206,8 @@ export default function Frontle() {
   // Pista de letra: cuántas letras lleva destapadas y de qué país. Va por
   // país para que solo se conserve mientras el siguiente país sea el mismo.
   const [letterHint, setLetterHint] = useState<{ country: string; n: number } | null>(null);
+  // Sube con cada pista comprada: reinicia la animación de "aquí cambió".
+  const [hintFlash, setHintFlash] = useState<{ n: number; kind: "initial" | "next" | "all" } | null>(null);
   // Placeholder del MISMO ancho que "07:08:43", no cadena vacía. Este span es
   // el elemento LCP de la home (PageSpeed lo señala por su clase). Arrancando
   // en "" el HTML prerenderizado pinta solo "🕒 Cierra en " y el texto no
@@ -737,8 +739,17 @@ export default function Frontle() {
     if (!typing) return;
     root.dataset.escribiendo = "1";
     const vv = window.visualViewport;
+    // En Android, cerrar el teclado con "atrás" NO quita el foco del campo: el
+    // modo escribir se quedaba puesto (barra fija y el hueco de 62vh), y las
+    // pistas quedaban muy abajo. Si el visor vuelve a su alto de antes del
+    // teclado tras haber bajado, el teclado se cerró: soltar el foco.
+    const alto0 = vv?.height ?? window.innerHeight;
+    let bajo = false;
     const update = () => {
-      if (vv) setKbInset(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)));
+      if (!vv) return;
+      setKbInset(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)));
+      if (vv.height < alto0 - 150) bajo = true;
+      else if (bajo && vv.height > alto0 - 60) inputRef.current?.blur();
     };
     const raf = requestAnimationFrame(update);
     vv?.addEventListener("resize", update);
@@ -1008,6 +1019,7 @@ export default function Frontle() {
     setShowNextSil(false);
     setShowAllSil(false);
     setLetterHint(null);
+    setHintFlash(null);
     // mejor marca del nivel
     let b: number | null = null;
     try {
@@ -1676,6 +1688,7 @@ export default function Frontle() {
     setShowNextSil(false);
     setShowAllSil(false);
     setLetterHint(null);
+    setHintFlash(null);
     setStarted(false); // vuelve a la pantalla de Play (cronómetro se reinicia al jugar)
     setElapsedMs(0);
     pausedMsRef.current = 0;
@@ -1727,6 +1740,14 @@ export default function Frontle() {
     if (kind === "next") setShowNextSil(true);
     if (kind === "all") setShowAllSil(true);
     sfxHint();
+    // Lo comprado se pinta arriba (letras) o en el mapa (siluetas): subir hasta
+    // ahí y hacerlo brillar, para que el cambio se vea sin buscarlo.
+    setHintFlash((f) => ({ n: (f?.n ?? 0) + 1, kind }));
+    setTimeout(() => {
+      const el = document.getElementById(kind === "initial" ? "letter-hint" : "game-map");
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el?.scrollIntoView({ block: kind === "initial" ? "start" : "center", behavior: reduce ? "auto" : "smooth" });
+    }, 80);
     // Pedir una pista es el momento exacto de "estoy pensando" — el mood
     // existía en el rig (cabeza ladeada, ojos que barren) pero nadie lo
     // disparaba nunca, ni siquiera aquí en el desafío diario.
@@ -1968,11 +1989,24 @@ export default function Frontle() {
               {/* El reto sigue sellado aquí: los dos países se descubren al
                   entrar, con el globo de ChallengeIntro. */}
 
-              {/* Premio TOTAL del día, protagonista: es el gancho. Lo que le toca
-                  a cada nivel va abajo, en su propio botón. */}
-              <div className="mt-3 rounded-xl bg-black/25 px-3 py-4 text-center">
-                <span className="block text-[11px] font-bold uppercase tracking-wider text-white/75">{tr.dailyHero.potLabel}</span>
-                <span className="est-pot block font-display text-5xl font-black leading-none text-gold tabular-nums mt-1.5">{pot !== null ? fmt(pot) : "···"}</span>
+              {/* Los dos premios en juego, protagonistas: el del día (lo que le
+                  toca a cada nivel va abajo, en su botón) y el de la semana, que
+                  se gana sumando partidas. Tocar el semanal abre la liga. */}
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <div className="rounded-xl bg-black/25 px-2 py-3 text-center">
+                  <span className="block text-[11px] font-bold uppercase leading-tight tracking-wider text-white/75">{tr.dailyHero.potLabel}</span>
+                  <span className="est-pot block font-display text-[26px] font-black leading-none text-gold tabular-nums mt-1.5">{pot !== null ? pot.toFixed(2) : "···"}</span>
+                  <span className="block text-[10px] font-bold text-white/60 mt-1">USDT</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => { setRankTab("weekly"); setTab("ranking"); }}
+                  className="rounded-xl bg-black/25 px-2 py-3 text-center active:scale-[0.98] transition"
+                >
+                  <span className="block text-[11px] font-bold uppercase leading-tight tracking-wider text-white/75">{tr.dailyHero.weekPotLabel}</span>
+                  <span className="est-pot block font-display text-[26px] font-black leading-none text-gold tabular-nums mt-1.5">{weeklyPot !== null ? weeklyPot.toFixed(2) : "···"}</span>
+                  <span className="block text-[10px] font-bold text-white/60 mt-1">USDT</span>
+                </button>
               </div>
 
               {/* Dificultad: cada botón con su propio pot — elegir nivel es elegir premio */}
@@ -2073,16 +2107,13 @@ export default function Frontle() {
                       </span>
                       <span className="block font-mono text-[11px] text-neutral-300 tabular-nums"><Ico name="clock" emoji="🕒" size={12} /> {tr.dailyHero.closesIn(clock)}</span>
                     </span>
-                    {/* El premio del día ya es el número grande del reto, justo
-                        arriba: aquí solo se enseña el de la semana. */}
-                    {rt === "weekly" && (
-                      <span className="flex-none text-right">
-                        <span className="block text-[11px] uppercase tracking-wider text-neutral-400">{tr.rankTabs.weeklyPrize}</span>
-                        <span className="block font-display text-base font-black leading-tight text-gold tabular-nums">
-                          {weeklyPot !== null ? fmt(weeklyPot) : "···"}
-                        </span>
+                    {/* Cada cierre con su premio. */}
+                    <span className="flex-none text-right">
+                      <span className="block text-[11px] uppercase tracking-wider text-neutral-400">{rt === "daily" ? tr.rankTabs.dailyPrize : tr.rankTabs.weeklyPrize}</span>
+                      <span className="block font-display text-base font-black leading-tight text-gold tabular-nums">
+                        {(rt === "daily" ? pot : weeklyPot) !== null ? fmt((rt === "daily" ? pot : weeklyPot)!) : "···"}
                       </span>
-                    )}
+                    </span>
                     <span aria-hidden className="flex-none text-lg text-lavender">›</span>
                   </button>
                 );
@@ -2139,7 +2170,7 @@ export default function Frontle() {
         {/* Pista de letra comprada: arriba, antes del mapa, para que se vea sin
             buscarla. Tipo ahorcado: cada compra destapa una letra más. */}
         {started && !state.solved && lettersShown > 0 && (
-          <div className="brutal-sm rounded-2xl bg-surface px-3 py-2.5 text-center" role="status" aria-label={`${tr.challenge.letterTitle}: ${hintChars.map((ch, k) => (!isLetter(ch) || hintChars.slice(0, k + 1).filter(isLetter).length <= lettersShown ? ch : "_")).join(" ")}`}>
+          <div id="letter-hint" className="brutal-sm relative scroll-mt-3 rounded-2xl bg-surface px-3 py-2.5 text-center" role="status" aria-label={`${tr.challenge.letterTitle}: ${hintChars.map((ch, k) => (!isLetter(ch) || hintChars.slice(0, k + 1).filter(isLetter).length <= lettersShown ? ch : "_")).join(" ")}`}>
             <p className="text-[10px] font-bold uppercase tracking-widest text-gold">🔤 {tr.challenge.letterTitle}</p>
             <div className="mt-1.5 flex flex-wrap items-end justify-center gap-1" aria-hidden>
               {hintChars.map((ch, k) => {
@@ -2159,6 +2190,9 @@ export default function Frontle() {
                 );
               })}
             </div>
+            {hintFlash?.kind === "initial" && (
+              <span key={hintFlash.n} aria-hidden className="hint-flash pointer-events-none absolute inset-0 rounded-2xl" />
+            )}
           </div>
         )}
 
@@ -2184,6 +2218,7 @@ export default function Frontle() {
             el hero, arriba (REDISEÑO-HOME). Durante el coach: mapa vacío
             (sin países) para no dar ventaja. */}
         {(started || coaching) && (
+          <div id="game-map" className="relative rounded-2xl">
           <WorldMap
             statusByCountry={coaching ? {} : statusByCountry}
             loadingLabel={tr.loadingMap}
@@ -2192,6 +2227,10 @@ export default function Frontle() {
             resetKey={`${challenge.start}->${challenge.end}`}
             controls={tr.a11y}
           />
+          {hintFlash && hintFlash.kind !== "initial" && (
+            <span key={hintFlash.n} aria-hidden className="hint-flash pointer-events-none absolute inset-0 z-10 rounded-2xl" />
+          )}
+          </div>
         )}
 
         {/* Juego (solo al jugar) */}
@@ -2248,9 +2287,6 @@ export default function Frontle() {
               />
             ) : (
               <section className="relative flex flex-col gap-3">
-                {/* Hueco que deja la barra al volverse fija, más aire para que la
-                    página pueda subir hasta dejar el reloj y el mapa arriba. */}
-                {typing && <div aria-hidden style={{ height: "62vh" }} />}
                 <div
                   className={typing ? "fixed inset-x-0 z-40 border-t-2 border-deep bg-base/95 px-4 pb-2 pt-2 backdrop-blur-md" : "relative"}
                   style={typing ? { bottom: kbInset } : undefined}
@@ -2321,6 +2357,20 @@ export default function Frontle() {
                   {/* Tres fichas iguales: icono, nombre corto y precio. La de
                       letra se puede comprar varias veces (una letra cada vez)
                       hasta destapar el nombre entero. */}
+                  {/* La letra comprada, también aquí junto a los botones: así
+                      se ve sin tener que subir. */}
+                  {lettersShown > 0 && (
+                    <div
+                      key={`mini-${lettersShown}`}
+                      className="hint-flash mb-2 flex w-full items-center justify-center gap-2 rounded-xl bg-black/25 px-2 py-1.5"
+                      aria-hidden
+                    >
+                      <span className="text-sm">🔤</span>
+                      <span className="font-display text-base font-black tracking-[0.18em] text-gold">
+                        {hintChars.map((ch, k) => (ch === " " ? "\u2003" : !isLetter(ch) || hintChars.slice(0, k + 1).filter(isLetter).length <= lettersShown ? ch : "_")).join("")}
+                      </span>
+                    </div>
+                  )}
                   <div className="grid grid-cols-3 gap-2">
                     <HintButton icon="🔤" active={hintLetters > 0 && lettersShown >= hintLetters} busy={paying === "initial"} locked={paying !== null && paying !== "initial"} onClick={() => buyHint("initial")} label={lettersShown > 0 ? tr.challenge.hintLetterMore : tr.challenge.hintLetter} title={tr.hintInitial} price={PRICES.hintInitial} fmt={fmt} />
                     <HintButton icon="🗺️" active={showNextSil} busy={paying === "next"} locked={paying !== null && paying !== "next"} onClick={() => buyHint("next")} label={tr.challenge.hintNext} title={tr.hintSilhouetteNext} price={PRICES.hintNext} fmt={fmt} />
@@ -2332,6 +2382,11 @@ export default function Frontle() {
                 </div>
 
                 <p className="text-center text-xs text-neutral-300">{tr.used(guessCount)} · {tr.free}</p>
+
+                {/* Aire para que, con el teclado abierto, la página pueda subir
+                    hasta dejar el reloj y el mapa arriba. Va AL FINAL: antes iba
+                    encima de las pistas y las empujaba media pantalla abajo. */}
+                {typing && <div aria-hidden style={{ height: "62vh" }} />}
               </section>
             )}
           </>
